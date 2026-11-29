@@ -12,12 +12,14 @@
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
   html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,"Segoe UI",Arial,sans-serif;}
   body{padding:max(12px,env(safe-area-inset-top)) 12px max(16px,env(safe-area-inset-bottom));min-height:100vh;}
-  h1{font-size:20px;margin:4px 4px 12px;display:flex;align-items:center;gap:8px;}
+  h1{font-size:20px;margin:4px 4px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
   h1 a{margin-inline-start:auto;font-size:14px;color:var(--accent);text-decoration:none;font-weight:500;}
   .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px;margin-bottom:12px;}
+  .card.hl{border-color:var(--accent);box-shadow:0 0 0 2px rgba(10,132,255,.35);}
   .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
   button{font:inherit;color:var(--text);background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:44px;cursor:pointer;touch-action:manipulation;}
   button:active{background:#2e3140;}
+  button:disabled{opacity:.5;}
   button.primary{background:var(--accent);border-color:var(--accent);font-weight:600;}
   button.on{background:var(--amber);border-color:var(--amber);color:#111;font-weight:600;}
   .grow{flex:1;}
@@ -29,45 +31,40 @@
   .mbtn{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px;}
   .keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px;}
   .keys button{padding:10px 4px;font-size:15px;}
-  #status{font-weight:600;}
   .ok{color:var(--green);} .bad{color:var(--red);} .warn{color:var(--amber);}
   #login{max-width:420px;margin:12vh auto 0;}
   #msg{min-height:22px;margin-top:8px;}
   .hidden{display:none!important;}
   label.speed{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:14px;color:var(--muted);}
   label.speed input{padding:0;}
+  .badge{font-size:12px;padding:3px 8px;border-radius:999px;background:var(--card2);border:1px solid var(--line);color:var(--muted);font-weight:500;}
 </style>
 </head>
 <body>
 
-<div id="notLocal" class="card hidden" style="max-width:520px;margin:10vh auto 0;">
-  <h1>🖱️ שליטה במחשב</h1>
-  <p>הדף הזה עובד רק כשהטלפון מחובר לרשת של מחשב המסך (הנקודה החמה), ונפתח מהכתובת של המחשב —
-     למשל <b dir="ltr">http://192.168.137.1:8770/remote.html</b>.</p>
-  <p class="muted">את הכתובת המדויקת רואים בדף הניהול (כשהוא נפתח מהמחשב) בלשונית "מידע", או בקיצור "כתובת-ניהול" בשולחן העבודה של המחשב.</p>
-</div>
-
 <div id="login" class="card hidden">
   <h1>🔒 שליטה במחשב</h1>
-  <p class="muted">עכבר ומקלדת לכל המחשב של המסך. צריך את סיסמת הלוח.</p>
+  <p class="muted">עכבר ומקלדת לכל המחשב של המסך, שחרור הלוח ועדכון התוכנה. צריך את סיסמת הלוח.</p>
   <form id="loginForm" autocomplete="off">
     <input id="pw" type="password" placeholder="סיסמה" autocomplete="current-password" dir="ltr">
     <button class="primary" style="width:100%;margin-top:10px;">כניסה</button>
   </form>
   <div id="msg" class="bad"></div>
+  <div class="muted" id="routeNote" style="margin-top:6px;"></div>
 </div>
 
 <div id="app" class="hidden">
-  <h1>🖱️ שליטה במחשב <a href="./#manage">← דף הניהול</a></h1>
+  <h1>🖱️ שליטה במחשב <span class="badge" id="route"></span> <a href="./#manage">← דף הניהול</a></h1>
 
   <div class="card">
     <div class="row"><span>הלוח:</span><span id="status" class="muted">בודק…</span></div>
     <div class="row" style="margin-top:10px;">
       <button id="unlock" class="primary grow">🔓 שחרר את המסך (30 דק׳)</button>
       <button id="lock" class="grow">🔒 החזר את הלוח</button>
-      <button id="reload">↻</button>
+      <button id="reload" title="רענון הלוח">↻</button>
     </div>
-    <div class="muted" style="margin-top:8px;">כשהלוח נעול הוא מכסה את כל המסך. "שחרר" מסתיר אותו כדי לעבוד במחשב, והוא חוזר לבד אחרי 30 דקות.</div>
+    <div class="muted" style="margin-top:8px;">"שחרר" מסתיר את הלוח כדי לעבוד במחשב (חוזר לבד אחרי 30 דקות). העכבר והמקלדת עובדים תמיד — גם כשהלוח משוחרר או סגור. "החזר את הלוח" פותח אותו גם אם נסגר.</div>
+    <div class="warn hidden" id="keyWarn" style="margin-top:8px;">⚠ כדי לשלוט דרך האינטרנט, צריך להקליד את הסיסמה פעם אחת במחשב עצמו (Ctrl+Shift+Q) — או להתקין מחדש.</div>
   </div>
 
   <div id="pad"><div class="hint">אצבע אחת: הזזה · הקשה: לחיצה · שתי אצבעות: גלילה / הקשה = לחיצה ימנית · לחיצה ארוכה: גרירה</div></div>
@@ -103,48 +100,116 @@
       <button data-k="volup">🔊 +</button>
     </div>
   </div>
-  <div class="muted" style="text-align:center;margin-top:6px;" id="netMsg"></div>
+
+  <div class="card" id="updCard">
+    <div class="row"><b>💻 תוכנת המסך</b><span class="grow"></span><span id="ver" class="muted">…</span></div>
+    <div id="updText" class="muted" style="margin-top:6px;"></div>
+    <button id="updBtn" class="primary" style="width:100%;margin-top:10px;" disabled>⬆ עדכן ופתח מחדש</button>
+  </div>
+
+  <div class="row"><span class="muted grow" id="netMsg"></span><button id="logout" style="min-height:36px;padding:6px 12px;font-size:14px;">יציאה</button></div>
 </div>
 
 <script>
 (function(){
   "use strict";
   var $=function(id){return document.getElementById(id);};
-  var TOKEN_KEY="luach_remote_token", token="";
-  try{token=localStorage.getItem(TOKEN_KEY)||"";}catch(e){}
+  /* אותם ערכים כמו בתוכנה (LuachScreen) — רק גיבוב; הסיסמה עצמה לא כתובה בשום מקום */
+  var PW_SALT="luach-screen-v1",PW_HASH="a0c0828e281aaab916ac06bcd1f482bfa3001530303abc4b83531693584d841e",KEY_SALT="luach-remote-v1";
+  var FB={authDomain:"luach-board.firebaseapp.com",databaseURL:"https://luach-board-default-rtdb.europe-west1.firebasedatabase.app",projectId:"luach-board"};
+  function store(k,v){try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(e){}}
+  function load(k){try{return localStorage.getItem(k)||"";}catch(e){return "";}}
+  function show(id){["login","app"].forEach(function(x){$(x).classList.toggle("hidden",x!==id);});}
 
-  function api(path,body){
-    return fetch("/api/remote/"+path,{method:body?"POST":"GET",headers:{"Content-Type":"application/json","X-Luach-Token":token},body:body?JSON.stringify(body):undefined})
-      .then(function(r){if(r.status===401&&path!=="login"){logout();throw new Error("login");}return r.json().then(function(j){j._status=r.status;return j;});});
+  // ======================= שני מסלולים =======================
+  // מקומי: הדף נפתח מהמחשב עצמו (נקודה חמה / אותה רשת) — עובד גם בלי אינטרנט.
+  // אינטרנט: הדף נפתח מהאתר — הפקודות עוברות דרך Firebase, חתומות במפתח שנגזר מהסיסמה.
+  var T=null;
+
+  function LocalRoute(){
+    var token=load("luach_remote_token");
+    function api(path,body){
+      return fetch("/api/remote/"+path,{method:body?"POST":"GET",headers:{"Content-Type":"application/json","X-Luach-Token":token},body:body?JSON.stringify(body):undefined})
+        .then(function(r){if(r.status===401&&path!=="login"){logout();throw new Error("login");}return r.json().then(function(j){j._status=r.status;return j;});});
+    }
+    return {interval:33,
+      hasLogin:function(){return !!token;},
+      login:function(pw){return api("login",{password:pw}).then(function(j){if(j.token){token=j.token;store("luach_remote_token",token);return "ok";}return j._status===429?"wait":"bad";});},
+      logout:function(){token="";store("luach_remote_token",null);},
+      send:function(cmds){return api("input",{cmds:cmds});},
+      screen:function(a){return api("screen",{action:a,minutes:30});},
+      status:function(){return api("status").then(function(j){var s=j.screen||{};return {present:s.present,locked:s.locked,remainMs:s.remainMs,app:j.app,key:true};});}
+    };
   }
-  function show(id){["notLocal","login","app"].forEach(function(x){$(x).classList.toggle("hidden",x!==id);});}
-  function logout(){token="";try{localStorage.removeItem(TOKEN_KEY);}catch(e){}show("login");}
 
-  // ---------- כניסה ----------
-  $("loginForm").addEventListener("submit",function(e){e.preventDefault();$("msg").textContent="";
-    api("login",{password:$("pw").value}).then(function(j){
-      if(j.token){token=j.token;try{localStorage.setItem(TOKEN_KEY,token);}catch(e){}$("pw").value="";start();}
-      else if(j._status===429)$("msg").textContent="יותר מדי ניסיונות. נסה שוב בעוד חצי דקה.";
-      else $("msg").textContent="סיסמה שגויה";
-    }).catch(function(){$("msg").textContent="אין חיבור למחשב המסך";});
+  function hex(buf){return Array.prototype.map.call(new Uint8Array(buf),function(b){return ("0"+b.toString(16)).slice(-2);}).join("");}
+  function unhex(h){var a=new Uint8Array(h.length/2);for(var i=0;i<a.length;i++)a[i]=parseInt(h.substr(i*2,2),16);return a;}
+  function pbkdf2(pw,salt){var enc=new TextEncoder();return crypto.subtle.importKey("raw",enc.encode(pw),"PBKDF2",false,["deriveBits"])
+    .then(function(k){return crypto.subtle.deriveBits({name:"PBKDF2",salt:enc.encode(salt),iterations:100000,hash:"SHA-256"},k,256);});}
+  function loadScript(src){return new Promise(function(res,rej){var s=document.createElement("script");s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s);});}
+
+  function CloudRoute(){
+    var keyHex=load("luach_remote_key"),hmac=null,db=null,offset=0,lastSeq=0,state=null;
+    function ready(){
+      if(db)return Promise.resolve();
+      var p=window.firebase?Promise.resolve():loadScript("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js").then(function(){return loadScript("https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js");});
+      return p.then(function(){
+        var app=firebase.apps.length?firebase.app():firebase.initializeApp(FB);db=app.database();
+        db.ref(".info/serverTimeOffset").on("value",function(s){offset=s.val()||0;});
+        db.ref("board/remote/state").on("value",function(s){state=s.val();});
+      });
+    }
+    function useKey(h){keyHex=h;return crypto.subtle.importKey("raw",unhex(h),{name:"HMAC",hash:"SHA-256"},false,["sign"]).then(function(k){hmac=k;});}
+    var self={interval:90,
+      hasLogin:function(){return !!keyHex;},
+      init:function(){return ready().then(function(){if(keyHex)return useKey(keyHex);});},
+      login:function(pw){
+        return pbkdf2(pw,PW_SALT).then(function(h){
+          if(hex(h)!==PW_HASH)return "bad";
+          return pbkdf2(pw,KEY_SALT).then(function(k){var kh=hex(k);store("luach_remote_key",kh);return useKey(kh).then(ready).then(function(){return "ok";});});
+        });
+      },
+      logout:function(){keyHex="";hmac=null;store("luach_remote_key",null);},
+      send:function(cmds){
+        var seq=Math.max(lastSeq+1,Math.floor(Date.now()+offset));lastSeq=seq;
+        return crypto.subtle.sign("HMAC",hmac,new TextEncoder().encode(seq+"\n"+cmds.join("\n"))).then(function(sig){
+          return db.ref("board/remote/q").push({seq:seq,cmds:cmds,sig:hex(sig)});
+        }).then(function(){return {ok:true};});
+      },
+      screen:function(a){return self.send(["S "+a+" 30"]);},
+      status:function(){
+        var s=state||{},fresh=s.ts&&(Date.now()+offset-s.ts)<20000;
+        return Promise.resolve({present:!!(fresh&&s.present),offline:!fresh,locked:s.locked,remainMs:s.remainMs,app:fresh?s.app:null,key:s.key!==false});
+      }
+    };
+    return self;
+  }
+
+  // ======================= כניסה =======================
+  $("loginForm").addEventListener("submit",function(e){e.preventDefault();$("msg").className="muted";$("msg").textContent="בודק…";
+    T.login($("pw").value).then(function(r){
+      if(r==="ok"){$("pw").value="";$("msg").textContent="";start();}
+      else{$("msg").className="bad";$("msg").textContent=r==="wait"?"יותר מדי ניסיונות. נסה שוב בעוד חצי דקה.":"סיסמה שגויה";}
+    }).catch(function(){$("msg").className="bad";$("msg").textContent="אין חיבור";});
   });
+  function logout(){if(T)T.logout();show("login");}
+  $("logout").addEventListener("click",logout);
 
-  // ---------- שליחת פקודות: מצרפים תנועות ושולחים בערך 30 פעמים בשנייה, אחת אחרי השנייה ----------
+  // ======================= שליחת פקודות =======================
   var queue=[],mx=0,my=0,sending=false,failCount=0;
   function cmd(c){queue.push(c);}
   function flush(){
-    if(sending)return;
+    if(sending||!T)return;
     var ix=Math.trunc(mx),iy=Math.trunc(my);
-    if(ix||iy){queue.unshift("m "+ix+" "+iy);mx-=ix;my-=iy;}
+    if(ix||iy){queue.unshift("m "+Math.max(-3000,Math.min(3000,ix))+" "+Math.max(-3000,Math.min(3000,iy)));mx-=ix;my-=iy;}
     if(!queue.length)return;
     var batch=queue.splice(0,200);sending=true;
-    api("input",{cmds:batch}).then(function(j){failCount=0;$("netMsg").textContent=j.ok?"":"⚠ העכבר/מקלדת זמינים רק במחשב Windows עם התוכנה מותקנת";})
-      .catch(function(){if(++failCount>2)$("netMsg").textContent="⚠ אין חיבור למחשב";})
+    T.send(batch).then(function(){failCount=0;$("netMsg").textContent="";})
+      .catch(function(){if(++failCount>2)$("netMsg").textContent="⚠ אין חיבור";})
       .then(function(){sending=false;});
   }
-  setInterval(flush,33);
 
-  // ---------- משטח המגע ----------
+  // ======================= משטח המגע =======================
   var pad=$("pad"),speed=$("speed"),dragging=false;
   var t0=0,moved=0,maxT=0,last=null,lastTwo=null,longT=null,wheelAcc=0,hwheelAcc=0;
   function avg(ts){var x=0,y=0;for(var i=0;i<ts.length;i++){x+=ts[i].clientX;y+=ts[i].clientY;}return{x:x/ts.length,y:y/ts.length};}
@@ -174,7 +239,6 @@
     else if(quick){cmd(maxT>=3?"c m":maxT===2?"c r":"c l");}
     last=lastTwo=null;wheelAcc=hwheelAcc=0;
   },{passive:false});
-  // גם עם עכבר (למשל באייפד עם משטח מגע)
   var mdown=null;
   pad.addEventListener("mousedown",function(e){mdown={x:e.clientX,y:e.clientY,t:Date.now(),m:0};});
   window.addEventListener("mousemove",function(e){if(!mdown)return;var dx=e.clientX-mdown.x,dy=e.clientY-mdown.y;mdown.m+=Math.abs(dx)+Math.abs(dy);mdown.x=e.clientX;mdown.y=e.clientY;mx+=dx*+speed.value;my+=dy*+speed.value;});
@@ -184,7 +248,7 @@
   Array.prototype.forEach.call(document.querySelectorAll("[data-cmd]"),function(b){b.addEventListener("click",function(){cmd(b.getAttribute("data-cmd"));});});
   Array.prototype.forEach.call(document.querySelectorAll("[data-k]"),function(b){b.addEventListener("click",function(){cmd("k "+b.getAttribute("data-k"));});});
 
-  // ---------- מקלדת: כל תו נשלח מיד (כל שפה). תו "שומר מקום" כדי ש-⌫ יעבוד גם כשהשדה ריק ----------
+  // ======================= מקלדת =======================
   var kb=$("kb"),SENT=" ";
   function b64(s){return btoa(unescape(encodeURIComponent(s)));}
   function resetKb(){kb.value=SENT;try{kb.setSelectionRange(1,1);}catch(e){}}
@@ -203,27 +267,58 @@
     resetKb();
   });
 
-  // ---------- המסך (נעול / משוחרר) ----------
-  function fmtMin(ms){var m=Math.ceil(ms/60000);return m+" דק׳";}
-  function refresh(){api("status").then(function(j){
-    var s=j.screen||{},el=$("status");
-    if(!s.present){el.textContent="תוכנת המסך לא פועלת";el.className="warn";}
+  // ======================= מצב הלוח ועדכון =======================
+  function fmtMin(ms){return Math.max(1,Math.ceil((ms||0)/60000))+" דק׳";}
+  function refresh(){if(!T)return;T.status().then(function(s){
+    var el=$("status");
+    if(s.offline){el.textContent="המחשב לא מחובר לאינטרנט כרגע";el.className="warn";}
+    else if(!s.present){el.textContent="הלוח סגור (העכבר והמקלדת עובדים)";el.className="warn";}
     else if(s.locked){el.textContent="🔒 נעול (מוצג על כל המסך)";el.className="ok";}
     else{el.textContent="🔓 משוחרר · חוזר בעוד "+fmtMin(s.remainMs);el.className="warn";}
-    if(!j.input)$("netMsg").textContent="⚠ העכבר/מקלדת זמינים רק במחשב Windows עם התוכנה מותקנת";
+    $("keyWarn").classList.toggle("hidden",s.key!==false||!!s.offline);
+    renderApp(s.app,s.offline);
   }).catch(function(){});}
-  function screen(action){api("screen",{action:action,minutes:30}).then(function(){setTimeout(refresh,1800);});}
-  $("unlock").addEventListener("click",function(){screen("unlock");});
-  $("lock").addEventListener("click",function(){screen("lock");});
-  $("reload").addEventListener("click",function(){screen("reload");});
+  function renderApp(a,offline){
+    var v=$("ver"),t=$("updText"),b=$("updBtn");
+    if(!a){v.textContent="—";t.textContent=offline?"המחשב לא מחובר כרגע.":"";b.disabled=true;return;}
+    v.textContent="גרסה "+a.version;
+    var st=a.status||"";
+    if(st==="checking")t.textContent="בודק עדכונים…";
+    else if(st==="downloading")t.textContent="מוריד את הגרסה החדשה…";
+    else if(st==="restarting")t.textContent="מפעיל מחדש…";
+    else if(st.indexOf("error:")===0)t.textContent="⚠ העדכון נכשל: "+st.slice(6);
+    else if(a.update)t.innerHTML="יש גרסה חדשה: <b>"+String(a.latest).replace(/[<>&]/g,"")+"</b>";
+    else t.textContent=a.latest?"מעודכנת ✓ (לחיצה בודקת שוב ומרעננת)":"לחיצה תבדוק באתר ותעדכן אם צריך";
+    b.disabled=!!st&&st.indexOf("error:")!==0;
+    b.textContent=a.update?"⬆ עדכן לגרסה "+a.latest+" ופתח מחדש":"⟳ בדוק עדכונים";
+  }
+  $("updBtn").addEventListener("click",function(){
+    if(!confirm("לעדכן את תוכנת המסך ולהפעיל אותה מחדש? הלוח ייעלם לכמה שניות."))return;
+    $("updText").textContent="שולח…";this.disabled=true;
+    T.screen("update").then(function(){setTimeout(refresh,2500);}).catch(function(){$("updText").textContent="אין חיבור";});
+  });
+  $("unlock").addEventListener("click",function(){T.screen("unlock").then(function(){setTimeout(refresh,1800);});});
+  $("lock").addEventListener("click",function(){T.screen("lock").then(function(){setTimeout(refresh,2500);});});
+  $("reload").addEventListener("click",function(){T.screen("reload");});
 
   var started=false;
-  function start(){show("app");if(started)return;started=true;refresh();setInterval(refresh,4000);}
+  function start(){show("app");if(started)return;started=true;setInterval(flush,T.interval);refresh();setInterval(refresh,3000);
+    if(location.hash==="#update"){var c=$("updCard");c.classList.add("hl");setTimeout(function(){c.scrollIntoView({behavior:"smooth",block:"center"});},300);}}
 
-  // הדף עובד רק כשהוא מוגש מהמחשב של המסך (השרת המקומי)
+  // ======================= בחירת מסלול =======================
+  function chooseCloud(){
+    if(!window.crypto||!crypto.subtle){show("login");$("msg").textContent="הדפדפן לא תומך בשליטה דרך האינטרנט.";return;}
+    T=CloudRoute();$("route").textContent="דרך האינטרנט";
+    $("routeNote").textContent="דרך האינטרנט. גם בלי אינטרנט: לחבר את הטלפון לנקודה החמה של המחשב ולפתוח את הכתובת שמוצגת בו (Ctrl+Shift+Q).";
+    T.init().then(function(){if(T.hasLogin())start();else show("login");}).catch(function(){show("login");$("msg").textContent="אין חיבור לאינטרנט";});
+  }
   fetch("/api/info",{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json();})
-    .then(function(){if(token)api("status").then(function(j){if(j._status===200)start();}).catch(function(){});else show("login");})
-    .catch(function(){show("notLocal");});
+    .then(function(i){
+      if(!i||!i.app)throw 0; // לא נפתח מהמחשב של המסך
+      T=LocalRoute();$("route").textContent="רשת מקומית";$("routeNote").textContent="מחובר ישירות למחשב (עובד גם בלי אינטרנט).";
+      if(T.hasLogin())T.status().then(function(){start();}).catch(function(){show("login");});else show("login");
+    })
+    .catch(chooseCloud);
 })();
 </script>
 </body>

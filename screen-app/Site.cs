@@ -70,7 +70,7 @@ namespace LuachScreen
         public static void StartUpdater()
         {
             // דקה אחרי ההפעלה, ואז כל 3 שעות
-            updater = new Timer(_ => CheckForUpdate(), null, 60000, 3 * 3600 * 1000);
+            updater = new Timer(_ => { CheckForUpdate(); AppUpdate.CheckLatest(); }, null, 60000, 3 * 3600 * 1000);
         }
 
         static string Download(string url, out byte[] bytes)
@@ -87,7 +87,7 @@ namespace LuachScreen
             }
         }
 
-        static void CheckForUpdate()
+        public static void CheckForUpdate()
         {
             try
             {

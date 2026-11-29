@@ -39,7 +39,7 @@ namespace LuachScreen
         {
             Embedded.Init();
             if (args.Contains("--install")) return Setup.Install();
-            if (args.Contains("--watch")) { Setup.Watch(args.Contains("--boot")); return 0; }
+            if (args.Contains("--watch")) { Setup.Watch(args.Contains("--boot"), args.Contains("--after-update")); return 0; }
             RunScreen(args);
             return 0;
         }
@@ -50,7 +50,12 @@ namespace LuachScreen
         {
             using (var mutex = new Mutex(true, ScreenMutex, out bool first))
             {
-                if (!first) return; // כבר פתוח
+                if (!first)
+                {
+                    // אחרי עדכון: הגרסה הישנה עוד נסגרת — מחכים לה. אחרת: כבר פתוח, יוצאים.
+                    if (!args.Contains("--after-update")) return;
+                    try { if (!mutex.WaitOne(30000)) return; } catch (AbandonedMutexException) { }
+                }
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
 
@@ -66,6 +71,7 @@ namespace LuachScreen
                             mutex.ReleaseMutex();
                             if (Setup.RunInstallerElevated())
                             {
+                                RemoteKey.SaveFromPassword(f.Password); // לשליטה דרך האינטרנט
                                 Setup.LaunchInstalledAsUser();
                                 return;
                             }
@@ -80,7 +86,9 @@ namespace LuachScreen
                 var url = ResolveUrl(args);
                 if (url == null)
                 {
-                    LocalServer.Start();
+                    // מותקן: השרת רץ בתהליך הרקע (כדי שהשליטה מהאייפון תעבוד גם כשהלוח סגור).
+                    // רק הורץ, בלי התקנה: השרת רץ כאן, בתוך החלון.
+                    if (!IsInstalledCopy) { LocalServer.Start(); RemoteCloud.Start(); }
                     url = $"http://localhost:{Port}/";
                 }
                 if (IsInstalledCopy) Setup.EnsureWatchdog();

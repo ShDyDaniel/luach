@@ -17,13 +17,6 @@ using System.Web.Script.Serialization;
 
 namespace LuachScreen
 {
-    /// <summary>הקשר בין השרת לחלון הלוח (נעילה/שחרור מהאייפון).</summary>
-    static class ScreenBridge
-    {
-        public static Func<(bool locked, long remainMs)> State;
-        public static Action<string, int> Command; // action, ms
-    }
-
     static class LocalServer
     {
         static readonly string[] Keys = { "config", "msgs", "media" };
@@ -42,6 +35,21 @@ namespace LuachScreen
         static int syncing;
         static string StateFile => Path.Combine(Program.DataDir, "state.json");
         public static bool Listening { get; private set; }
+
+        // ---------- חלון הלוח רץ בתהליך נפרד: הוא שואל כאן כל שנייה (screen/poll) ומקבל פקודות ----------
+        static long screenSeen; static bool screenLocked = true; static long screenRemainMs;
+        static long cmdSeq = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(); static string cmdAction = ""; static int cmdMs;
+        public static bool ScreenPresent => Now() - Interlocked.Read(ref screenSeen) < 5000;
+        public static bool ScreenLocked => screenLocked;
+        public static long ScreenRemainMs => screenRemainMs;
+
+        /// <summary>פקודה מהאייפון: unlock / lock / reload / update.</summary>
+        public static void ScreenCommand(string action, int ms)
+        {
+            if (action == "update") { new Thread(() => AppUpdate.Run()) { IsBackground = true }.Start(); return; }
+            if (action == "lock" && !ScreenPresent) { Setup.StartScreen(); return; } // הלוח סגור — פותחים אותו
+            lock (gate) { cmdSeq++; cmdAction = action; cmdMs = ms; }
+        }
 
         static JavaScriptSerializer Json() => new JavaScriptSerializer { MaxJsonLength = int.MaxValue, RecursionLimit = 256 };
         static long Now() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
@@ -296,6 +304,10 @@ namespace LuachScreen
             return sb.Append('"').ToString();
         }
 
+        /// <summary>גרסת התוכנה, הגרסה האחרונה באתר ומצב עדכון — לדף הניהול ולדף השליטה.</summary>
+        public static string AppJson() =>
+            $"{{\"version\":{Str(AppUpdate.Current)},\"latest\":{Str(AppUpdate.Latest)},\"update\":{(AppUpdate.UpdateAvailable ? "true" : "false")},\"status\":{Str(AppUpdate.Status)},\"installed\":{(Program.IsInstalledCopy ? "true" : "false")},\"site\":{Site.Version},\"remoteKey\":{(RemoteKey.Has ? "true" : "false")}}}";
+
         static bool IsLoopback(IPAddress a) => IPAddress.IsLoopback(a) || (a.IsIPv4MappedToIPv6 && IPAddress.IsLoopback(a.MapToIPv4()));
 
         /// <summary>מחזיר true אם החיבור נשאר פתוח (SSE).</summary>
@@ -335,11 +347,20 @@ namespace LuachScreen
                 return false;
             }
             if (p == "/api/fullscreen") { JsonOut(s, 200, "{\"result\":\"app\"}"); return false; } // התוכנה תמיד במסך מלא
+            if (p == "/api/screen/poll")
+            {
+                if (!IsLoopback(r.Remote)) { JsonOut(s, 403, "{}"); return false; } // רק חלון הלוח שעל המחשב עצמו
+                screenLocked = r.Q("locked") != "0";
+                long.TryParse(r.Q("remainMs"), out screenRemainMs);
+                Interlocked.Exchange(ref screenSeen, Now());
+                lock (gate) JsonOut(s, 200, $"{{\"seq\":{cmdSeq},\"action\":{Str(cmdAction)},\"ms\":{cmdMs}}}");
+                return false;
+            }
             if (p.StartsWith("/api/remote/")) { Remote(r, s); return false; }
             if (p == "/api/info")
             {
                 int n; lock (clients) n = clients.Count(c => !c.Dead);
-                JsonOut(s, 200, $"{{\"cloud\":{CloudJson()},\"addresses\":[{string.Join(",", LanAddresses().Select(Str))}],\"port\":{Program.Port},\"clients\":{n},\"app\":true}}");
+                JsonOut(s, 200, $"{{\"cloud\":{CloudJson()},\"addresses\":[{string.Join(",", LanAddresses().Select(Str))}],\"port\":{Program.Port},\"clients\":{n},\"app\":{AppJson()}}}");
                 return false;
             }
             if (p.StartsWith("/api/")) { JsonOut(s, 404, "{}"); return false; }
@@ -397,6 +418,7 @@ namespace LuachScreen
         const string PwHash = "a0c0828e281aaab916ac06bcd1f482bfa3001530303abc4b83531693584d841e";
         static readonly Dictionary<string, long> tokens = new Dictionary<string, long>();
         static readonly Dictionary<string, (int n, long until)> fails = new Dictionary<string, (int, long)>();
+        public static bool IsValidCommand(string c) => c != null && CmdRe.IsMatch(c);
         static readonly Regex CmdRe = new Regex(@"^(m -?\d{1,4} -?\d{1,4}|c [lrm]|dbl|[du] [lr]|[wh] -?\d{1,3}|t [A-Za-z0-9+/=]{1,8000}|k [a-z0-9+]{1,40}|p)$");
 
         public static bool CheckPassword(string pw)
@@ -431,6 +453,7 @@ namespace LuachScreen
                     return;
                 }
                 lock (fails) fails.Remove(ip);
+                RemoteKey.SaveFromPassword(pw); // מעכשיו אפשר לשלוט גם דרך האינטרנט
                 var bytes = new byte[24];
                 using (var rng = RandomNumberGenerator.Create()) rng.GetBytes(bytes);
                 var token = string.Concat(bytes.Select(b => b.ToString("x2")));
@@ -445,9 +468,7 @@ namespace LuachScreen
 
             if (r.Path == "/api/remote/status")
             {
-                var st = ScreenBridge.State?.Invoke();
-                JsonOut(s, 200, st == null ? "{\"input\":true,\"screen\":{\"present\":false,\"locked\":true,\"remainMs\":0}}"
-                    : $"{{\"input\":true,\"screen\":{{\"present\":true,\"locked\":{(st.Value.locked ? "true" : "false")},\"remainMs\":{st.Value.remainMs}}}}}");
+                JsonOut(s, 200, $"{{\"input\":true,\"screen\":{{\"present\":{(ScreenPresent ? "true" : "false")},\"locked\":{(ScreenLocked ? "true" : "false")},\"remainMs\":{ScreenRemainMs}}},\"app\":{AppJson()}}}");
                 return;
             }
             if (r.Path == "/api/remote/input" && r.Method == "POST")
@@ -476,8 +497,8 @@ namespace LuachScreen
                     }
                 }
                 catch { }
-                if (action != "unlock" && action != "lock" && action != "reload") { JsonOut(s, 400, "{\"error\":\"bad action\"}"); return; }
-                ScreenBridge.Command?.Invoke(action, (int)(Math.Min(240, Math.Max(1, minutes)) * 60000));
+                if (action != "unlock" && action != "lock" && action != "reload" && action != "update") { JsonOut(s, 400, "{\"error\":\"bad action\"}"); return; }
+                ScreenCommand(action, (int)(Math.Min(240, Math.Max(1, minutes)) * 60000));
                 JsonOut(s, 200, "{\"ok\":true}");
                 return;
             }
@@ -534,6 +555,7 @@ namespace LuachScreen
                 string st; bool stDirty;
                 lock (gate) { state.TryGetValue("status", out st); stDirty = dirty.Contains("status"); }
                 if (stDirty && st != null) { Fb("PUT", "status/display", st); lock (gate) dirty.Remove("status"); }
+                Fb("PUT", "remote/state", RemoteCloud.StateJson()); // לדף השליטה ולדף הניהול דרך האינטרנט
                 SetCloud(true, "");
             }
             catch (Exception ex) { SetCloud(false, ex.Message); }

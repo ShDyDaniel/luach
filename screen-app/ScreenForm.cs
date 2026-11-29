@@ -30,11 +30,13 @@ namespace LuachScreen
             Font = new Font("Segoe UI", 28f), Text = "טוען את לוח הקומה…"
         };
         readonly Timer guard = new Timer { Interval = 2000 };
-        readonly Timer retry = new Timer { Interval = 10000 };
+        readonly Timer retry = new Timer { Interval = 4000 };
+        readonly Timer poll = new Timer { Interval = 1000 };
         readonly KeyboardLock keys = new KeyboardLock();
 
         volatile bool locked = true;
-        bool exitAllowed, dialogOpen;
+        bool exitAllowed, dialogOpen, polling;
+        long lastSeq = -1; int pollFails;
         DateTime unlockUntil;
 
         public ScreenForm(string url)
@@ -56,18 +58,7 @@ namespace LuachScreen
             retry.Tick += (s, e) => { retry.Stop(); Go(); };
             Microsoft.Win32.SystemEvents.DisplaySettingsChanged += (s, e) => BeginInvoke(new Action(FitToScreen));
 
-            // האייפון (דרך השרת המובנה) שואל מה המצב ומבקש לשחרר/לנעול
-            ScreenBridge.State = () => (locked, locked ? 0 : Math.Max(0, (long)(unlockUntil - DateTime.UtcNow).TotalMilliseconds));
-            ScreenBridge.Command = (action, ms) =>
-            {
-                if (!IsHandleCreated) return;
-                BeginInvoke(new Action(() =>
-                {
-                    if (action == "unlock" && !dialogOpen) Unlock(TimeSpan.FromMilliseconds(ms));
-                    else if (action == "lock" && !locked) Relock();
-                    else if (action == "reload") Go();
-                }));
-            };
+            poll.Tick += (s, e) => PollServer();
         }
 
         /// <summary>מכסה את כל המסך הראשי, בלי שוליים, מעל שורת המשימות.</summary>
@@ -122,6 +113,7 @@ namespace LuachScreen
             keys.Enabled = true;
             keys.Install();
             guard.Start();
+            poll.Start();
             Native.KeepDisplayOn();
             const uint mods = Native.MOD_CONTROL | Native.MOD_SHIFT | Native.MOD_NOREPEAT;
             Native.RegisterHotKey(Handle, HotkeyMenu, mods, (uint)Keys.Q);
@@ -196,6 +188,51 @@ namespace LuachScreen
             Go();
         }
 
+        // ---------- הקשר לתהליך הרקע (השרת): מדווח את המצב ומקבל פקודות מהאייפון ----------
+        void PollServer()
+        {
+            if (polling) return;
+            polling = true;
+            var remain = locked ? 0 : Math.Max(0, (long)(unlockUntil - DateTime.UtcNow).TotalMilliseconds);
+            var q = $"http://127.0.0.1:{Program.Port}/api/screen/poll?locked={(locked ? 1 : 0)}&remainMs={remain}";
+            Task.Run(() =>
+            {
+                try
+                {
+                    var req = (System.Net.HttpWebRequest)System.Net.WebRequest.Create(q);
+                    req.Timeout = 1500; req.Proxy = null;
+                    using (var res = req.GetResponse())
+                    using (var sr = new StreamReader(res.GetResponseStream())) return sr.ReadToEnd();
+                }
+                catch { return null; }
+            }).ContinueWith(t =>
+            {
+                polling = false;
+                var body = t.Result;
+                if (body == null)
+                {
+                    // תהליך הרקע לא עונה (נסגר?) — מפעילים אותו שוב, כדי שהלוח והשליטה מהאייפון יעבדו
+                    if (++pollFails % 5 == 0 && Program.IsInstalledCopy) Setup.EnsureWatchdog();
+                    return;
+                }
+                pollFails = 0;
+                var seq = Num(body, "seq");
+                if (seq < 0) return;
+                if (lastSeq < 0 || seq == lastSeq) { lastSeq = seq; return; } // פקודות מלפני שהחלון עלה — מתעלמים
+                lastSeq = seq;
+                var action = System.Text.RegularExpressions.Regex.Match(body, "\"action\"\\s*:\\s*\"(\\w+)\"").Groups[1].Value;
+                if (action == "unlock" && !dialogOpen) Unlock(TimeSpan.FromMilliseconds(Math.Max(60000, Num(body, "ms"))));
+                else if (action == "lock" && !locked) Relock();
+                else if (action == "reload") Go();
+            }, TaskScheduler.FromCurrentSynchronizationContext());
+        }
+
+        static long Num(string json, string key)
+        {
+            var m = System.Text.RegularExpressions.Regex.Match(json, "\"" + key + "\"\\s*:\\s*(-?\\d+)");
+            return m.Success ? long.Parse(m.Groups[1].Value) : -1;
+        }
+
         void ShowStatus(string text) { status.Text = text; status.Visible = true; web.Visible = false; }
 
         void Go()
@@ -257,8 +294,6 @@ namespace LuachScreen
 
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
-            ScreenBridge.State = null;
-            ScreenBridge.Command = null;
             keys.Dispose();
             Native.UnregisterHotKey(Handle, HotkeyMenu);
             Native.UnregisterHotKey(Handle, HotkeyReload);
@@ -320,7 +355,7 @@ namespace LuachScreen
         void Try(DialogResult result)
         {
             if (DateTime.UtcNow < blockedUntil) { msg.Text = "יותר מדי ניסיונות. חכה חצי דקה."; return; }
-            if (LocalServer.CheckPassword(box.Text)) { failures = 0; DialogResult = result; Close(); return; }
+            if (LocalServer.CheckPassword(box.Text)) { failures = 0; RemoteKey.SaveFromPassword(box.Text); DialogResult = result; Close(); return; }
             box.Clear();
             if (++failures >= 5) { failures = 0; blockedUntil = DateTime.UtcNow.AddSeconds(30); msg.Text = "יותר מדי ניסיונות. חכה חצי דקה."; }
             else msg.Text = "סיסמה שגויה";

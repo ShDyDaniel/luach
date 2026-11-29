@@ -17,5 +17,9 @@ rm -rf bin obj && mkdir -p obj
 dotnet build LuachScreen.csproj -c Release -nologo
 rm -rf $ROOT/screen && mkdir -p $ROOT/screen
 cp bin/Release/LuachScreen.exe $ROOT/screen/LuachScreen.exe
+# version.json: התוכנה בודקת כאן אם יש גרסה חדשה (עדכון מדף הניהול)
+APPVER=$(grep -o '<Version>[^<]*' LuachScreen.csproj | cut -d'>' -f2)
+SHA=$(shasum -a 256 $ROOT/screen/LuachScreen.exe | cut -d' ' -f1)
+printf '{"app":"%s","sha256":"%s","site":"%s"}\n' "$APPVER" "$SHA" "$VERSION" > $ROOT/screen/version.json
 ls -l $ROOT/screen
 echo "site $VERSION"

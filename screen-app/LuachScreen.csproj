@@ -11,7 +11,7 @@
     <RootNamespace>LuachScreen</RootNamespace>
     <ApplicationIcon>luach.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>2.0.0</Version>
+    <Version>2.1.0</Version>
     <Product>לוח הקומה</Product>
     <Description>לוח הקומה</Description>
     <Company>לוח הקומה</Company>
@@ -26,6 +26,7 @@
     <Reference Include="System.Web.Extensions" />
     <Reference Include="System.IO.Compression" />
     <Reference Include="Microsoft.CSharp" />
+    <Reference Include="System.Security" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4258.31" />
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
   </ItemGroup>

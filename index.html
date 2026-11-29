@@ -387,7 +387,8 @@
           <div class="c-row"><span class="lbl">כיבוי המסך<small>המסך נהיה שחור — כאילו כבוי — עד שתדליק שוב</small></span><label class="sw"><input type="checkbox" id="displayOff"><span class="track"></span><span class="knob"></span></label></div>
           <div class="c-row"><span class="lbl">סטטוס המסך<small>האם הטלוויזיה מחוברת כעת</small></span><span class="val" id="screenStatus">בודק…</span></div>
           <div class="c-row"><span class="lbl">מסך מלא<small>מכניס את הדפדפן במסך למסך מלא (כמו F11)</small></span><button type="button" class="c-btn secondary" id="fsRemote" style="width:auto;padding:8px 16px;">⛶ מסך מלא</button></div>
-          <a class="c-row tap" href="remote.html" target="_blank" rel="noopener" style="text-decoration:none;color:inherit;"><span class="lbl">🖱️ שליטה במחשב<small>עכבר ומקלדת לכל המחשב, ושחרור הלוח (עם סיסמה). עובד כשמחוברים לנקודה החמה של המחשב.</small></span><span class="chev">↗</span></a>
+          <a class="c-row tap" href="remote.html" target="_blank" rel="noopener" style="text-decoration:none;color:inherit;"><span class="lbl">🖱️ שליטה במחשב<small>עכבר ומקלדת לכל המחשב ושחרור הלוח (עם סיסמה) — דרך האינטרנט, או דרך הנקודה החמה גם בלי אינטרנט.</small></span><span class="chev">↗</span></a>
+          <a class="c-row tap" href="remote.html#update" target="_blank" rel="noopener" style="text-decoration:none;color:inherit;"><span class="lbl">💻 תוכנת המסך · עדכון<small id="appVer">עדכון התוכנה במחשב המסך והפעלה מחדש</small></span><span class="chev">↗</span></a>
         </div></div>
         <div class="c-section"><div class="c-hdr"><span class="hi" style="background:rgba(0,122,255,.16)">👁️</span><span>תצוגה מקדימה חיה</span></div>
           <div class="m-preview" id="preview"><iframe class="pv-frame" id="previewFrame" title="תצוגה מקדימה חיה של המסך" data-src="./?preview=1" scrolling="no" tabindex="-1"></iframe></div>
@@ -774,6 +775,7 @@ var MEDIA_UPLOAD = { cloud: "bzj0zmgh", preset: "luach-board" };
   function saveCache(){try{localStorage.setItem("board_config",JSON.stringify(config));localStorage.setItem("board_msgs",JSON.stringify({u:msgsU,list:messages}));localStorage.setItem("board_media",JSON.stringify({u:mediaU,list:mediaList}));}catch(e){}}
   function sortMsgs(){messages.sort(function(a,b){return (a.createdAt||0)-(b.createdAt||0);});}
   function fmtClock(ts){try{var d=new Date(ts);return d.getHours()+":"+pad2(d.getMinutes());}catch(e){return"";}}
+  function showAppVer(a){var el=$("appVer");if(!el||!a||!a.version)return;el.textContent="גרסה "+a.version+(a.update?" · יש גרסה חדשה "+a.latest+" — לחץ לעדכון":" · מעודכנת");el.style.color=a.update?"var(--c-orange,#ff9f0a)":"";}
   function renderScreenStatus(){var el=$("screenStatus");if(!el)return;var ts=(lastScreen&&lastScreen.ts)||0,online=false;if(lastScreen&&lastScreen.online)online=Math.abs(nowSync()-ts)<90000;if(online){el.textContent="🟢 מחובר"+(lastScreen.fs===true?" · מסך מלא":lastScreen.fs===false?" · לא במסך מלא":"");el.style.color="var(--c-green)";}else{el.textContent="🔴 לא מחובר"+(ts?" · נראה "+fmtClock(ts):"");el.style.color="#ff453a";}}
 
   function lockEv(now,hm){var t=parseHM(hm);if(!t)return null;var T=atToday(now,t.h,t.m).getTime(),n=now.getTime();
@@ -1329,7 +1331,7 @@ var MEDIA_UPLOAD = { cloud: "bzj0zmgh", preset: "luach-board" };
       else if(m.k==="media")onMediaVal(m.v);
       else if(m.k==="status"){lastScreen=m.v;renderScreenStatus();}
       else if(m.k==="cloud"){cloudOn=!!(m.v&&m.v.online);status();}};
-    if(mode==="manage")fetch("/api/info").then(function(r){return r.json();}).then(function(i){var a=(i.addresses||[]).sort(function(x,y){return (y.indexOf("192.168.137.")===0)-(x.indexOf("192.168.137.")===0);});if(!a.length)return;$("lanAddr").innerText=a.map(function(x){return "http://"+x+":"+i.port+"/#manage";}).join("\n");$("lanRow").hidden=false;}).catch(function(){});
+    if(mode==="manage")fetch("/api/info").then(function(r){return r.json();}).then(function(i){showAppVer(i.app);var a=(i.addresses||[]).sort(function(x,y){return (y.indexOf("192.168.137.")===0)-(x.indexOf("192.168.137.")===0);});if(!a.length)return;$("lanAddr").innerText=a.map(function(x){return "http://"+x+":"+i.port+"/#manage";}).join("\n");$("lanRow").hidden=false;}).catch(function(){});
     if(mode==="display"&&!isPreview){var beat=function(){post("status",{fs:isFullNow()}).catch(function(){});};beat();setInterval(beat,20000);}
     else setInterval(renderScreenStatus,5000);
   }
@@ -1361,6 +1363,7 @@ var MEDIA_UPLOAD = { cloud: "bzj0zmgh", preset: "luach-board" };
       setInterval(function(){st.update({online:true,ts:firebase.database.ServerValue.TIMESTAMP,fs:isFullNow()});},20000);
     }else{
       base.child("status/display").on("value",function(s){lastScreen=s.val();renderScreenStatus();});
+      base.child("remote/state").on("value",function(s){var v=s.val();if(v&&v.app)showAppVer(v.app);});
       setInterval(renderScreenStatus,5000);
     }
   }
