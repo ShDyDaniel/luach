@@ -72,7 +72,6 @@ namespace LuachScreen
                             mutex.ReleaseMutex();
                             if (Setup.RunInstallerElevated())
                             {
-                                RemoteKey.SaveFromPassword(f.Password); // לשליטה דרך האינטרנט
                                 Setup.LaunchInstalledAsUser();
                                 return;
                             }

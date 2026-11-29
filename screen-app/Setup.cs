@@ -197,13 +197,9 @@ namespace LuachScreen
         }
     }
 
-    /// <summary>חלון ההפעלה הראשונה: התקנה (עם הסיסמה) / רק להריץ עכשיו.</summary>
+    /// <summary>חלון ההפעלה הראשונה: התקנה / רק להריץ עכשיו. בלי סיסמה.</summary>
     sealed class InstallForm : Form
     {
-        readonly TextBox pw = new TextBox { UseSystemPasswordChar = true, Font = new Font("Segoe UI", 15f), Width = 300, RightToLeft = RightToLeft.No };
-        readonly Label msg = new Label { AutoSize = false, Width = 512, Height = 26, ForeColor = Color.FromArgb(255, 120, 110), Font = new Font("Segoe UI", 11f) };
-        public string Password => pw.Text;
-
         public InstallForm()
         {
             Text = "לוח הקומה";
@@ -215,36 +211,26 @@ namespace LuachScreen
             BackColor = Color.FromArgb(24, 25, 32);
             ForeColor = Color.White;
             Font = new Font("Segoe UI", 12f);
-            ClientSize = new Size(560, 400);
+            ClientSize = new Size(560, 330);
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
 
             var title = new Label { Text = "לוח הקומה", Font = new Font("Segoe UI", 22f, FontStyle.Bold), AutoSize = false, Left = 24, Top = 18, Width = 512, Height = 44 };
             var body = new Label
             {
-                AutoSize = false, Left = 24, Top = 70, Width = 512, Height = 140, ForeColor = Color.FromArgb(205, 207, 218),
+                AutoSize = false, Left = 24, Top = 70, Width = 512, Height = 150, ForeColor = Color.FromArgb(205, 207, 218),
                 Text = "התקנה במחשב הזה (פעם אחת, צריך לאשר \"כן\" בחלון ההרשאות):\n" +
                        "• הלוח ייפתח לבד במסך מלא בכל הדלקה של המחשב\n" +
                        "• יעבוד גם בלי אינטרנט, ויסתנכרן כשיש\n" +
                        "• האייפון יוכל לשלוט בלוח ובמחשב — דרך האינטרנט או הנקודה החמה\n" +
                        "• קיצור \"לוח הקומה\" בשולחן העבודה"
             };
-            var pwLabel = new Label { Text = "סיסמת הלוח:", AutoSize = false, Left = 400, Top = 226, Width = 136, Height = 32, TextAlign = ContentAlignment.MiddleRight };
-            pw.Left = 90; pw.Top = 222;
-            msg.Left = 24; msg.Top = 266;
-            var install = new Button { Text = "התקן במחשב הזה", Left = 296, Top = 318, Width = 240, Height = 52, BackColor = Color.FromArgb(10, 132, 255), FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI", 13f, FontStyle.Bold) };
-            var once = new Button { Text = "רק להריץ עכשיו", Left = 120, Top = 318, Width = 164, Height = 52, BackColor = Color.FromArgb(60, 62, 74), FlatStyle = FlatStyle.Flat, DialogResult = DialogResult.Ignore };
-            var cancel = new Button { Text = "ביטול", Left = 24, Top = 318, Width = 84, Height = 52, BackColor = Color.FromArgb(44, 46, 56), FlatStyle = FlatStyle.Flat, DialogResult = DialogResult.Cancel };
+            var install = new Button { Text = "התקן במחשב הזה", Left = 296, Top = 248, Width = 240, Height = 52, BackColor = Color.FromArgb(10, 132, 255), FlatStyle = FlatStyle.Flat, DialogResult = DialogResult.OK, Font = new Font("Segoe UI", 13f, FontStyle.Bold) };
+            var once = new Button { Text = "רק להריץ עכשיו", Left = 120, Top = 248, Width = 164, Height = 52, BackColor = Color.FromArgb(60, 62, 74), FlatStyle = FlatStyle.Flat, DialogResult = DialogResult.Ignore };
+            var cancel = new Button { Text = "ביטול", Left = 24, Top = 248, Width = 84, Height = 52, BackColor = Color.FromArgb(44, 46, 56), FlatStyle = FlatStyle.Flat, DialogResult = DialogResult.Cancel };
             foreach (var b in new[] { install, once, cancel }) b.FlatAppearance.BorderSize = 0;
-            install.Click += (s, e) =>
-            {
-                if (!LocalServer.CheckPassword(pw.Text)) { msg.Text = "סיסמה שגויה — ההתקנה דורשת את סיסמת הלוח"; pw.Clear(); pw.Focus(); return; }
-                DialogResult = DialogResult.OK;
-                Close();
-            };
             AcceptButton = install;
             CancelButton = cancel;
-            Controls.AddRange(new Control[] { title, body, pwLabel, pw, msg, install, once, cancel });
-            Shown += (s, e) => pw.Focus();
+            Controls.AddRange(new Control[] { title, body, install, once, cancel });
         }
     }
 }
