@@ -1,20 +1,21 @@
 #!/bin/sh
-# בונה את LuachScreen.exe (גם ממק/לינוקס) ומעתיק את התוצאה לתיקייה screen/ שבמאגר,
-# שממנה ההתקנה (luach-setup.bat) מעתיקה אותה למחשב המסך.
+# בונה את LuachScreen.exe — קובץ אחד שכולל הכול — ושם אותו ב-screen/ שבמאגר (משם הוא מוגש להורדה מהאתר).
+# גם ממק/לינוקס. צריך .NET SDK.
 set -e
 cd "$(dirname "$0")"
-rm -rf bin obj input/bin input/obj
+ROOT=..
+# רשימת קבצי האתר שנארזים ב-EXE ומתעדכנים ממנו (site-files.json באתר)
+FILES="index.html hayomyom.js rebbe-1.js rebbe-3.js rebbe-4.js rebbe-5.js rebbe-6.js sw.js manifest.webmanifest apple-touch-icon.png icon-512.png dates.html backgrounds.html remote.html $(cd $ROOT && ls photos/*.jpg | tr '\n' ' ')"
+VERSION=$(grep -o 'luach-v[0-9]*' $ROOT/sw.js | head -1)
+python3 - "$ROOT/site-files.json" "$VERSION" $FILES <<'PY'
+import json, sys
+out, ver, files = sys.argv[1], sys.argv[2], sys.argv[3:]
+json.dump({"version": ver, "files": files}, open(out, "w"), ensure_ascii=False, indent=1)
+PY
+rm -rf bin obj && mkdir -p obj
+( cd $ROOT && zip -q -X screen-app/obj/site.zip site-files.json $FILES )
 dotnet build LuachScreen.csproj -c Release -nologo
-dotnet build input/LuachInput.csproj -c Release -nologo
-OUT=../screen
-rm -rf "$OUT" && mkdir -p "$OUT"
-cp bin/Release/LuachScreen.exe bin/Release/LuachScreen.exe.config \
-   bin/Release/Microsoft.Web.WebView2.Core.dll bin/Release/Microsoft.Web.WebView2.WinForms.dll \
-   bin/Release/WebView2Loader.dll input/bin/Release/LuachInput.exe "$OUT/"
-mkdir -p "$OUT/runtimes/win-x64/native" && cp bin/Release/WebView2Loader.dll "$OUT/runtimes/win-x64/native/"
-ls -l "$OUT"
-# הורדה עצמאית מדף הניהול (מידע ← תוכנת מסך מלא): zip עם התיקייה כולה
-rm -f "$OUT/LuachScreen.zip"
-( cd "$OUT" && mkdir -p ../.zipstage/LuachScreen && cp -R LuachScreen.exe LuachScreen.exe.config LuachInput.exe *.dll runtimes ../.zipstage/LuachScreen/ \
-  && cd ../.zipstage && zip -qr -X ../screen/LuachScreen.zip LuachScreen ) && rm -rf ../.zipstage
-ls -l "$OUT/LuachScreen.zip"
+rm -rf $ROOT/screen && mkdir -p $ROOT/screen
+cp bin/Release/LuachScreen.exe $ROOT/screen/LuachScreen.exe
+ls -l $ROOT/screen
+echo "site $VERSION"

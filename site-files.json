@@ -1,0 +1,25 @@
+{
+ "version": "luach-v42",
+ "files": [
+  "index.html",
+  "hayomyom.js",
+  "rebbe-1.js",
+  "rebbe-3.js",
+  "rebbe-4.js",
+  "rebbe-5.js",
+  "rebbe-6.js",
+  "sw.js",
+  "manifest.webmanifest",
+  "apple-touch-icon.png",
+  "icon-512.png",
+  "dates.html",
+  "backgrounds.html",
+  "remote.html",
+  "photos/rebbe-1.jpg",
+  "photos/rebbe-2.jpg",
+  "photos/rebbe-3.jpg",
+  "photos/rebbe-4.jpg",
+  "photos/rebbe-5.jpg",
+  "photos/rebbe-6.jpg"
+ ]
+}

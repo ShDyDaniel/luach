@@ -1,31 +1,30 @@
-// לוח הקומה — מזריק עכבר ומקלדת לכל Windows לפי פקודות מהשרת המקומי (luach-local.js).
-// כל שורה ב-stdin היא פקודה אחת:
+// עכבר ומקלדת מהאייפון — מזיז את העכבר ומקליד בכל Windows (SendInput).
+// פקודה לכל שורה (השרת בודק אותן מול רשימה סגורה לפני שהן מגיעות לכאן):
 //   m <dx> <dy>          הזזת העכבר יחסית
-//   c <l|r|m>            לחיצה        dbl            לחיצה כפולה (שמאלי)
+//   c <l|r|m>            לחיצה        dbl            לחיצה כפולה
 //   d <l|r> / u <l|r>    לחיצה ממושכת / שחרור (לגרירה)
-//   w <n>                גלילה אנכית (חיובי = למעלה)      h <n>   גלילה אופקית
+//   w <n> / h <n>        גלילה אנכית / אופקית
 //   t <base64-utf8>      הקלדת טקסט (כל שפה)
-//   k <combo>            צירוף מקשים, למשל: enter, backspace, ctrl+c, alt+tab, win, ctrl+shift+esc
-//   p                    בדיקת חיים (עונה "ok")
+//   k <combo>            צירוף מקשים, למשל: enter, ctrl+c, alt+tab, win+d
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace LuachInput
+namespace LuachScreen
 {
-    static class Program
+    static class Input
     {
-        [STAThread]
-        static void Main()
+        static readonly object gate = new object();
+
+        public static void Run(IEnumerable<string> lines)
         {
-            Console.InputEncoding = Encoding.UTF8;
-            string line;
-            while ((line = Console.In.ReadLine()) != null)
-            {
-                try { Handle(line.Trim()); }
-                catch (Exception e) { Console.Error.WriteLine("error: " + e.Message); }
-            }
+            lock (gate)
+                foreach (var l in lines)
+                {
+                    try { Handle(l.Trim()); }
+                    catch (Exception e) { Program.Log("input: " + e.Message); }
+                }
         }
 
         static void Handle(string line)
@@ -35,16 +34,15 @@ namespace LuachInput
             string a1 = parts.Length > 1 ? parts[1] : "", a2 = parts.Length > 2 ? parts[2] : "";
             switch (parts[0])
             {
-                case "m": Inj.Mouse(Inj.MOVE, Clamp(a1), Clamp(a2), 0); break;
+                case "m": Mouse(MOVE, Clamp(a1), Clamp(a2), 0); break;
                 case "c": Click(a1); break;
                 case "dbl": Click("l"); Click("l"); break;
-                case "d": Inj.Mouse(a1 == "r" ? Inj.RDOWN : Inj.LDOWN, 0, 0, 0); break;
-                case "u": Inj.Mouse(a1 == "r" ? Inj.RUP : Inj.LUP, 0, 0, 0); break;
-                case "w": Inj.Mouse(Inj.WHEEL, 0, 0, Clamp(a1) * 40); break;
-                case "h": Inj.Mouse(Inj.HWHEEL, 0, 0, Clamp(a1) * 40); break;
+                case "d": Mouse(a1 == "r" ? RDOWN : LDOWN, 0, 0, 0); break;
+                case "u": Mouse(a1 == "r" ? RUP : LUP, 0, 0, 0); break;
+                case "w": Mouse(WHEEL, 0, 0, Clamp(a1) * 40); break;
+                case "h": Mouse(HWHEEL, 0, 0, Clamp(a1) * 40); break;
                 case "t": TypeText(Encoding.UTF8.GetString(Convert.FromBase64String(a1))); break;
                 case "k": Combo(a1); break;
-                case "p": Console.Out.WriteLine("ok"); Console.Out.Flush(); break;
             }
         }
 
@@ -52,18 +50,18 @@ namespace LuachInput
 
         static void Click(string b)
         {
-            if (b == "r") { Inj.Mouse(Inj.RDOWN, 0, 0, 0); Inj.Mouse(Inj.RUP, 0, 0, 0); }
-            else if (b == "m") { Inj.Mouse(Inj.MDOWN, 0, 0, 0); Inj.Mouse(Inj.MUP, 0, 0, 0); }
-            else { Inj.Mouse(Inj.LDOWN, 0, 0, 0); Inj.Mouse(Inj.LUP, 0, 0, 0); }
+            if (b == "r") { Mouse(RDOWN, 0, 0, 0); Mouse(RUP, 0, 0, 0); }
+            else if (b == "m") { Mouse(MDOWN, 0, 0, 0); Mouse(MUP, 0, 0, 0); }
+            else { Mouse(LDOWN, 0, 0, 0); Mouse(LUP, 0, 0, 0); }
         }
 
         static void TypeText(string text)
         {
             foreach (var ch in text)
             {
-                if (ch == '\n') { Inj.Key(0x0D, false); Inj.Key(0x0D, true); continue; }
+                if (ch == '\n') { Key(0x0D, false); Key(0x0D, true); continue; }
                 if (ch == '\r') continue;
-                Inj.Unicode(ch, false); Inj.Unicode(ch, true);
+                Unicode(ch, false); Unicode(ch, true);
             }
         }
 
@@ -87,14 +85,11 @@ namespace LuachInput
                 else if (name.Length >= 2 && (name[0] == 'f' || name[0] == 'F') && int.TryParse(name.Substring(1), out var f) && f >= 1 && f <= 12) vks.Add((ushort)(0x6F + f));
                 else return; // שם לא מוכר — לא לוחצים כלום
             }
-            foreach (var vk in vks) Inj.Key(vk, false, Extended.Contains(vk));
-            for (int i = vks.Count - 1; i >= 0; i--) Inj.Key(vks[i], true, Extended.Contains(vks[i]));
+            foreach (var vk in vks) Key(vk, false, Extended.Contains(vk));
+            for (int i = vks.Count - 1; i >= 0; i--) Key(vks[i], true, Extended.Contains(vks[i]));
         }
-    }
 
-    static class Inj
-    {
-        public const uint MOVE = 0x1, LDOWN = 0x2, LUP = 0x4, RDOWN = 0x8, RUP = 0x10, MDOWN = 0x20, MUP = 0x40, WHEEL = 0x800, HWHEEL = 0x1000;
+        const uint MOVE = 0x1, LDOWN = 0x2, LUP = 0x4, RDOWN = 0x8, RUP = 0x10, MDOWN = 0x20, MUP = 0x40, WHEEL = 0x800, HWHEEL = 0x1000;
         const uint KEYUP = 0x2, UNICODE = 0x4, EXTENDED = 0x1;
 
         [StructLayout(LayoutKind.Sequential)] struct MOUSEINPUT { public int dx, dy; public uint data, flags, time; public IntPtr extra; }
@@ -105,21 +100,21 @@ namespace LuachInput
         [DllImport("user32.dll", SetLastError = true)] static extern uint SendInput(uint n, INPUT[] inputs, int size);
         static void Send(INPUT i) => SendInput(1, new[] { i }, Marshal.SizeOf(typeof(INPUT)));
 
-        public static void Mouse(uint flags, int dx, int dy, int data)
+        static void Mouse(uint flags, int dx, int dy, int data)
         {
             var i = new INPUT { type = 0 };
             i.u.m.dx = dx; i.u.m.dy = dy; i.u.m.flags = flags; i.u.m.data = unchecked((uint)data);
             Send(i);
         }
 
-        public static void Key(ushort vk, bool up, bool extended = false)
+        static void Key(ushort vk, bool up, bool extended = false)
         {
             var i = new INPUT { type = 1 };
             i.u.k.vk = vk; i.u.k.flags = (up ? KEYUP : 0) | (extended ? EXTENDED : 0);
             Send(i);
         }
 
-        public static void Unicode(char ch, bool up)
+        static void Unicode(char ch, bool up)
         {
             var i = new INPUT { type = 1 };
             i.u.k.scan = ch; i.u.k.flags = UNICODE | (up ? KEYUP : 0);
