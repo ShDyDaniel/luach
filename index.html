@@ -110,7 +110,15 @@
   .omer{align-self:center;text-align:center;color:var(--d-accent2);font-family:var(--d-font);font-weight:700;font-size:clamp(1.05rem,3vmin,2.1rem);line-height:1.35;max-width:min(92vw,1200px);background:var(--d-card-bg);border:1px solid var(--d-card-border);border-radius:clamp(12px,1.8vmin,22px);padding:clamp(8px,1.4vmin,16px) clamp(18px,3.4vmin,40px);}
   .hyy-panel{align-self:stretch;background:var(--d-card-bg);border:1px solid var(--d-card-border);border-radius:clamp(12px,1.8vmin,22px);padding:clamp(10px,1.7vmin,20px) clamp(16px,3vmin,34px);max-height:34vh;overflow:hidden;}
   .hyy-head{color:var(--d-accent);font-family:var(--d-font);font-weight:700;font-size:clamp(1rem,2.6vmin,1.75rem);margin-bottom:.3em;}
-  .hyy-text{color:var(--d-text);font-size:clamp(.95rem,2.35vmin,1.55rem);line-height:1.5;white-space:pre-line;}
+  .hyy-text{color:var(--d-text);font-size:calc(clamp(.95rem,2.35vmin,1.55rem) * var(--hyy-scale,1));line-height:1.5;white-space:pre-line;}
+  /* טקסט ארוך: קודם מקטינים קצת (עד 82%), ואם עדיין לא נכנס — גלילה איטית למטה ובחזרה */
+  .hyy-panel{display:flex;flex-direction:column;}
+  .hyy-panel[hidden]{display:none;}
+  .hyy-clip{flex:1;min-height:0;overflow:hidden;position:relative;}
+  .hyy-panel.scrolling .hyy-clip{-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 6%,#000 92%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 6%,#000 92%,transparent 100%);}
+  .hyy-panel.scrolling .hyy-text{animation:hyyScroll var(--hyy-dur,30s) ease-in-out infinite alternate;}
+  @keyframes hyyScroll{0%,12%{transform:translateY(0)}88%,100%{transform:translateY(var(--hyy-shift,0px))}}
+  @media (prefers-reduced-motion:reduce){.hyy-panel.scrolling .hyy-text{animation-duration:calc(var(--hyy-dur,30s) * 2);}}
   /* ===== עיצוב "הכל יחד" (rich): 3 סגנונות נבחרים לפי config.richStyle ===== */
   .display.rich-on>.disp-top,.display.rich-on>.clock-wrap,.display.rich-on>.omer,.display.rich-on>.event,.display.rich-on>.msgs,.display.rich-on>.hyy-panel{display:none!important;}
   .rich{position:absolute;inset:0;z-index:2;display:grid;gap:clamp(12px,2vmin,30px);padding:clamp(16px,2.8vmin,42px) clamp(20px,3.2vmin,52px);}
@@ -361,7 +369,7 @@
     <div class="event-bar"><i></i></div>
   </div>
   <section class="msgs" id="msgs" hidden><h2 class="msgs-title">📋 הודעות</h2><ul class="msgs-list" id="msgsList"></ul></section>
-  <div class="hyy-panel" id="hyyPanel" hidden><div class="hyy-head">📖 היום יום · <span id="hyyPanelDate"></span></div><div class="hyy-text" id="hyyPanelText"></div></div>
+  <div class="hyy-panel" id="hyyPanel" hidden><div class="hyy-head">📖 היום יום · <span id="hyyPanelDate"></span></div><div class="hyy-clip"><div class="hyy-text" id="hyyPanelText"></div></div></div>
   <div id="richView" class="rich style-split" hidden>
     <div class="rich-top">
       <div class="rich-top-start"><div class="bsd-chip">בס״ד</div><div class="rich-dow" id="rDow">—</div><div class="rich-hdate" id="rHdate">—</div></div>
@@ -809,6 +817,16 @@ var MEDIA_UPLOAD = { cloud: "bzj0zmgh", preset: "luach-board" };
   function sortMsgs(){messages.sort(function(a,b){return (a.createdAt||0)-(b.createdAt||0);});}
   function fmtClock(ts){try{var d=new Date(ts);return d.getHours()+":"+pad2(d.getMinutes());}catch(e){return"";}}
   function showAppVer(a){var el=$("appVer");if(!el||!a||!a.version)return;el.textContent="גרסה "+a.version+(a.update?" · יש גרסה חדשה "+a.latest+" — לחץ לעדכון":" · מעודכנת");el.style.color=a.update?"var(--c-orange,#ff9f0a)":"";}
+  /* היום יום ארוך: מקטינים עד 82%; אם עדיין לא נכנס — גלילה איטית (המהירות לפי האורך) */
+  function fitHyy(){
+    var p=document.getElementById("hyyPanel"),t=document.getElementById("hyyPanelText");if(!p||!t||p.hidden)return;
+    var clip=t.parentNode;p.classList.remove("scrolling");t.style.removeProperty("--hyy-shift");
+    var scale=1;p.style.setProperty("--hyy-scale","1");
+    while(t.scrollHeight>clip.clientHeight+2&&scale>0.83){scale-=0.06;p.style.setProperty("--hyy-scale",scale.toFixed(2));}
+    var over=t.scrollHeight-clip.clientHeight;
+    if(over>2){p.style.setProperty("--hyy-shift",(-over-12)+"px");p.style.setProperty("--hyy-dur",Math.max(18,Math.round(over/14+10))+"s");p.classList.add("scrolling");}
+  }
+  window.addEventListener("resize",function(){clearTimeout(fitHyy._t);fitHyy._t=setTimeout(fitHyy,300);});
   function renderScreenStatus(){var el=$("screenStatus");if(!el)return;var ts=(lastScreen&&lastScreen.ts)||0,online=false;if(lastScreen&&lastScreen.online)online=Math.abs(nowSync()-ts)<90000;if(online){el.textContent="🟢 מחובר"+(lastScreen.fs===true?" · מסך מלא":lastScreen.fs===false?" · לא במסך מלא":"");el.style.color="var(--c-green)";}else{el.textContent="🔴 לא מחובר"+(ts?" · נראה "+fmtClock(ts):"");el.style.color="#ff453a";}}
 
   function lockEv(now,hm){var t=parseHM(hm);if(!t)return null;var T=atToday(now,t.h,t.m).getTime(),n=now.getTime();
@@ -901,7 +919,7 @@ var MEDIA_UPLOAD = { cloud: "bzj0zmgh", preset: "luach-board" };
     if(csEl){
       var _evs=storyCards(now);
       var cd=_evs.length?_evs[Math.floor(now.getTime()/90000)%_evs.length]:null;
-      var showStory=cd&&!onShab&&!config.richMode&&(Math.floor(now.getTime()/1000)%90)<15;
+      var showStory=cd&&!onShab&&!config.richMode&&!(ev&&ev.urgent)&&(Math.floor(now.getTime()/1000)%90)<15; /* בזמן טיימר — בלי מעבר למסך האירוע */
       if(showStory){
         if(csEl.hidden){
           document.getElementById("csEyebrow").textContent=(cd.hy?"📖 היום יום · ":"📅 היום בדברי ימי חב״ד · ")+hebrewDate(now);
@@ -915,7 +933,8 @@ var MEDIA_UPLOAD = { cloud: "bzj0zmgh", preset: "luach-board" };
       } else csEl.hidden=true;
     }
     var omEl=document.getElementById("omer");if(omEl){var _om=omerDay(now);if(_om&&!onShab){omEl.textContent="🌾 "+omerNusach(_om);omEl.hidden=false;}else omEl.hidden=true;}
-    var hyyP=document.getElementById("hyyPanel");if(hyyP){var _hyc=(config.hyyMode==="always"&&!onShab)?hayomYomFor(now):null;if(_hyc){document.getElementById("hyyPanelDate").textContent=hebrewDate(now);document.getElementById("hyyPanelText").textContent=_hyc.s;hyyP.hidden=false;}else hyyP.hidden=true;}
+    // בזמן טיימר (כיבוי אורות / הפקדת טלפונים / נעילה) היום יום מפנה מקום לשעון ולטיימר, וחוזר אחריו
+    var hyyP=document.getElementById("hyyPanel");if(hyyP){var _hyc=(config.hyyMode==="always"&&!onShab&&!(ev&&ev.urgent))?hayomYomFor(now):null;if(_hyc){document.getElementById("hyyPanelDate").textContent=hebrewDate(now);var _ht=document.getElementById("hyyPanelText");var _was=hyyP.hidden;if(_ht.textContent!==_hyc.s){_ht.textContent=_hyc.s;_was=true;}hyyP.hidden=false;if(_was)fitHyy();}else hyyP.hidden=true;}
     var _rbm=(!onShab?(config.rebbeMode||"off"):"off"),_rbu=(_rbm!=="off")?rebbePhotoFor(now):"";
     var _pEl=document.getElementById("rebbePanelEl"),_pImg=document.getElementById("rebbePanelImg"),_bEl=document.getElementById("rebbeBgEl"),_bImg=document.getElementById("rebbeBgImg");
     if(_pEl){if(_rbm==="panel"&&_rbu){if(_pImg.getAttribute("data-u")!==_rbu){_pImg.src=_rbu;_pImg.setAttribute("data-u",_rbu);}_pEl.hidden=false;}else _pEl.hidden=true;}
