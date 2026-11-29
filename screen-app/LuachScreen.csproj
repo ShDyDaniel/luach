@@ -11,7 +11,7 @@
     <RootNamespace>LuachScreen</RootNamespace>
     <ApplicationIcon>luach.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>2.1.0</Version>
+    <Version>2.2.0</Version>
     <Product>לוח הקומה</Product>
     <Description>לוח הקומה</Description>
     <Company>לוח הקומה</Company>

@@ -87,7 +87,11 @@ namespace LuachScreen
             }
         }
 
-        public static void CheckForUpdate()
+        static readonly object updateLock = new object();
+
+        public static void CheckForUpdate() { lock (updateLock) CheckForUpdateLocked(); }
+
+        static void CheckForUpdateLocked()
         {
             try
             {

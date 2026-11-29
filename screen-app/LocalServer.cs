@@ -346,6 +346,13 @@ namespace LuachScreen
                 JsonOut(s, 200, "{\"ok\":true}");
                 return false;
             }
+            if (p == "/api/site/refresh" && r.Method == "POST")
+            {
+                // "רענון המסך" מדף הניהול: מוריד מהאתר את קבצי הלוח העדכניים (אם יש), והדף נטען מחדש
+                Site.CheckForUpdate();
+                JsonOut(s, 200, $"{{\"site\":{Site.Version}}}");
+                return false;
+            }
             if (p == "/api/fullscreen") { JsonOut(s, 200, "{\"result\":\"app\"}"); return false; } // התוכנה תמיד במסך מלא
             if (p == "/api/screen/poll")
             {
