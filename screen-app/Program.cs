@@ -38,6 +38,7 @@ namespace LuachScreen
         static int Main(string[] args)
         {
             Embedded.Init();
+            Input.OnActivity = CursorOverlay.Poke; // סמן גלוי בזמן שליטה מהאייפון
             if (args.Contains("--install")) return Setup.Install();
             if (args.Contains("--watch")) { Setup.Watch(args.Contains("--boot"), args.Contains("--after-update")); return 0; }
             RunScreen(args);

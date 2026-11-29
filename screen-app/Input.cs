@@ -8,6 +8,7 @@
 //   k <combo>            צירוף מקשים, למשל: enter, ctrl+c, alt+tab, win+d
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
 
@@ -16,9 +17,24 @@ namespace LuachScreen
     static class Input
     {
         static readonly object gate = new object();
+        /// <summary>נקרא בכל פקודה — מציג את הסמן המצויר (CursorOverlay).</summary>
+        public static Action OnActivity;
+
+        /// <summary>"הסתר סמן" מהאייפון: לא מציירים את הסמן בכלל. נשמר בקובץ (נשאר גם אחרי הפעלה מחדש).</summary>
+        public static bool CursorHidden
+        {
+            get { try { return File.Exists(CursorFlag); } catch { return false; } }
+            set
+            {
+                try { if (value) { Directory.CreateDirectory(Program.DataDir); File.WriteAllText(CursorFlag, "1"); } else if (File.Exists(CursorFlag)) File.Delete(CursorFlag); }
+                catch (Exception e) { Program.Log("cursor flag: " + e.Message); }
+            }
+        }
+        static string CursorFlag => Path.Combine(Program.DataDir, "cursor-hidden.flag");
 
         public static void Run(IEnumerable<string> lines)
         {
+            try { OnActivity?.Invoke(); } catch { }
             lock (gate)
                 foreach (var l in lines)
                 {
@@ -43,6 +59,7 @@ namespace LuachScreen
                 case "h": Mouse(HWHEEL, 0, 0, Clamp(a1) * 40); break;
                 case "t": TypeText(Encoding.UTF8.GetString(Convert.FromBase64String(a1))); break;
                 case "k": Combo(a1); break;
+                case "o": CursorHidden = a1 == "0"; break; // o 0 = הסתר סמן, o 1 = הצג
             }
         }
 

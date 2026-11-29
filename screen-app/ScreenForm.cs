@@ -223,7 +223,7 @@ namespace LuachScreen
                 var action = System.Text.RegularExpressions.Regex.Match(body, "\"action\"\\s*:\\s*\"(\\w+)\"").Groups[1].Value;
                 if (action == "unlock" && !dialogOpen) Unlock(TimeSpan.FromMilliseconds(Math.Max(60000, Num(body, "ms"))));
                 else if (action == "lock" && !locked) Relock();
-                else if (action == "reload") Go();
+                else if (action == "reload") { ShowStatus("↻ מרענן את הלוח…"); Go(); }
             }, TaskScheduler.FromCurrentSynchronizationContext());
         }
 
@@ -275,7 +275,7 @@ namespace LuachScreen
             {
                 var id = m.WParam.ToInt32();
                 if (id == HotkeyMenu) { BeginInvoke(new Action(AskPassword)); return; }
-                if (id == HotkeyReload) { Go(); return; }
+                if (id == HotkeyReload) { ShowStatus("↻ מרענן את הלוח…"); Go(); return; }
                 if (id == HotkeyRelock) { if (!locked) Relock(); return; }
             }
             base.WndProc(ref m);

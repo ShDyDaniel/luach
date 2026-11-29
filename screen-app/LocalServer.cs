@@ -426,7 +426,7 @@ namespace LuachScreen
         static readonly Dictionary<string, long> tokens = new Dictionary<string, long>();
         static readonly Dictionary<string, (int n, long until)> fails = new Dictionary<string, (int, long)>();
         public static bool IsValidCommand(string c) => c != null && CmdRe.IsMatch(c);
-        static readonly Regex CmdRe = new Regex(@"^(m -?\d{1,4} -?\d{1,4}|c [lrm]|dbl|[du] [lr]|[wh] -?\d{1,3}|t [A-Za-z0-9+/=]{1,8000}|k [a-z0-9+]{1,40}|p)$");
+        static readonly Regex CmdRe = new Regex(@"^(m -?\d{1,4} -?\d{1,4}|c [lrm]|dbl|[du] [lr]|[wh] -?\d{1,3}|t [A-Za-z0-9+/=]{1,8000}|k [a-z0-9+]{1,40}|o [01]|p)$");
 
         public static bool CheckPassword(string pw)
         {
@@ -475,7 +475,7 @@ namespace LuachScreen
 
             if (r.Path == "/api/remote/status")
             {
-                JsonOut(s, 200, $"{{\"input\":true,\"screen\":{{\"present\":{(ScreenPresent ? "true" : "false")},\"locked\":{(ScreenLocked ? "true" : "false")},\"remainMs\":{ScreenRemainMs}}},\"app\":{AppJson()}}}");
+                JsonOut(s, 200, $"{{\"input\":true,\"screen\":{{\"present\":{(ScreenPresent ? "true" : "false")},\"locked\":{(ScreenLocked ? "true" : "false")},\"remainMs\":{ScreenRemainMs}}},\"cursorHidden\":{(Input.CursorHidden ? "true" : "false")},\"app\":{AppJson()}}}");
                 return;
             }
             if (r.Path == "/api/remote/input" && r.Method == "POST")

@@ -212,7 +212,7 @@ namespace LuachScreen
         /// <summary>המצב לאייפון (נקרא מהסנכרון כל 5 שניות).</summary>
         public static string StateJson()
         {
-            return $"{{\"present\":{(LocalServer.ScreenPresent ? "true" : "false")},\"locked\":{(LocalServer.ScreenLocked ? "true" : "false")},\"remainMs\":{LocalServer.ScreenRemainMs},\"key\":{(RemoteKey.Has ? "true" : "false")},\"app\":{LocalServer.AppJson()},\"ts\":{{\".sv\":\"timestamp\"}}}}";
+            return $"{{\"present\":{(LocalServer.ScreenPresent ? "true" : "false")},\"locked\":{(LocalServer.ScreenLocked ? "true" : "false")},\"remainMs\":{LocalServer.ScreenRemainMs},\"key\":{(RemoteKey.Has ? "true" : "false")},\"cursorHidden\":{(Input.CursorHidden ? "true" : "false")},\"app\":{LocalServer.AppJson()},\"ts\":{{\".sv\":\"timestamp\"}}}}";
         }
     }
 }

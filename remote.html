@@ -73,7 +73,10 @@
     <button id="dragBtn">גרירה</button>
     <button data-cmd="c r">לחיצה ימנית</button>
   </div>
-  <label class="speed">מהירות <input id="speed" type="range" min="1" max="6" step="0.5" value="2.5" class="grow"></label>
+  <div class="row" style="margin-top:10px;">
+    <label class="speed grow" style="margin-top:0;">מהירות <input id="speed" type="range" min="1" max="6" step="0.5" value="2.5" class="grow"></label>
+    <button id="cursorBtn" title="הסמן שמוצג על המסך בזמן שליטה מהטלפון">🙈 הסתר סמן</button>
+  </div>
 
   <div class="card" style="margin-top:12px;">
     <input id="kb" type="text" placeholder="⌨️ הקלד כאן — כל אות נשלחת מיד" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false">
@@ -138,7 +141,7 @@
       logout:function(){token="";store("luach_remote_token",null);},
       send:function(cmds){return api("input",{cmds:cmds});},
       screen:function(a){return api("screen",{action:a,minutes:30});},
-      status:function(){return api("status").then(function(j){var s=j.screen||{};return {present:s.present,locked:s.locked,remainMs:s.remainMs,app:j.app,key:true};});}
+      status:function(){return api("status").then(function(j){var s=j.screen||{};return {present:s.present,locked:s.locked,remainMs:s.remainMs,app:j.app,key:true,cursorHidden:j.cursorHidden};});}
     };
   }
 
@@ -179,7 +182,7 @@
       screen:function(a){return self.send(["S "+a+" 30"]);},
       status:function(){
         var s=state||{},fresh=s.ts&&(Date.now()+offset-s.ts)<20000;
-        return Promise.resolve({present:!!(fresh&&s.present),offline:!fresh,locked:s.locked,remainMs:s.remainMs,app:fresh?s.app:null,key:s.key!==false});
+        return Promise.resolve({present:!!(fresh&&s.present),offline:!fresh,locked:s.locked,remainMs:s.remainMs,app:fresh?s.app:null,key:s.key!==false,cursorHidden:s.cursorHidden});
       }
     };
     return self;
@@ -277,7 +280,12 @@
     else{el.textContent="🔓 משוחרר · חוזר בעוד "+fmtMin(s.remainMs);el.className="warn";}
     $("keyWarn").classList.toggle("hidden",s.key!==false||!!s.offline);
     renderApp(s.app,s.offline);
+    if(typeof s.cursorHidden==="boolean"&&Date.now()-cursorClickAt>6000)renderCursor(s.cursorHidden);
   }).catch(function(){});}
+  // "הסתר סמן": הסמן שהתוכנה מציירת על המסך בזמן שליטה מהטלפון (בלי עכבר פיזי Windows לא מציג סמן)
+  var cursorHidden=false,cursorClickAt=0;
+  function renderCursor(h){cursorHidden=h;var b=$("cursorBtn");b.textContent=h?"👁 הצג סמן":"🙈 הסתר סמן";b.classList.toggle("on",h);}
+  $("cursorBtn").addEventListener("click",function(){cursorClickAt=Date.now();renderCursor(!cursorHidden);cmd(cursorHidden?"o 0":"o 1");});
   function renderApp(a,offline){
     var v=$("ver"),t=$("updText"),b=$("updBtn");
     if(!a){v.textContent="—";t.textContent=offline?"המחשב לא מחובר כרגע.":"";b.disabled=true;return;}

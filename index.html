@@ -1273,11 +1273,21 @@ var MEDIA_UPLOAD = { cloud: "bzj0zmgh", preset: "luach-board" };
   }
   /* בקשת "רענון המסך" מדף הניהול: מושכים את קבצי האתר העדכניים (במחשב עם התוכנה — השרת מוריד אותם),
      ואז טוענים מחדש. רק בקשה טרייה (עד 10 דק׳) ורק פעם אחת. */
+  /* הודעה גדולה על המסך בזמן הרענון — שיראו שהוא באמת מתרענן */
+  function showRefreshing(){
+    if(document.getElementById("refreshOverlay"))return;
+    var o=document.createElement("div");o.id="refreshOverlay";
+    o.style.cssText="position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5em;background:rgba(4,6,14,.92);color:#fff;font-size:clamp(32px,4.5vw,96px);font-weight:700;direction:rtl;";
+    o.innerHTML='<div style="font-size:1.6em;animation:luachSpin 1s linear infinite">↻</div><div>מרענן את הלוח…</div><div style="font-size:.4em;font-weight:500;opacity:.75">טוען את הגרסה העדכנית מהאתר</div>';
+    var st=document.createElement("style");st.textContent="@keyframes luachSpin{to{transform:rotate(360deg)}}";
+    document.head.appendChild(st);document.body.appendChild(o);
+  }
   function handleReloadReq(){
     if(mode!=="display"||isPreview)return;var r=+config.reloadReq||0;if(!r)return;
     var done=0;try{done=+localStorage.getItem("board_reloaddone")||0;}catch(e){}
     if(r<=done)return;try{localStorage.setItem("board_reloaddone",String(r));}catch(e){}
     if(Math.abs(nowSync()-r)>10*60000)return;
+    showRefreshing();
     var pull=window.LUACH_LOCAL?fetch("/api/site/refresh",{method:"POST"}).catch(function(){}):Promise.resolve();
     pull.then(function(){
       var sw=navigator.serviceWorker;
