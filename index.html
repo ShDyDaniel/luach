@@ -103,7 +103,7 @@
   .clock-wrap{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(14px,2.6vmin,34px);}
   .clock-wrap::before{content:"";position:absolute;z-index:0;pointer-events:none;width:min(96vmin,1000px);height:min(58vmin,620px);border-radius:50%;background:radial-gradient(closest-side,var(--d-glow),transparent 72%);filter:blur(8px);}
   .clock{position:relative;z-index:1;direction:ltr;font-weight:800;font-size:clamp(4.6rem,31vmin,27rem);line-height:.86;font-variant-numeric:tabular-nums;display:flex;align-items:baseline;justify-content:center;color:var(--d-clock);text-shadow:0 2px 0 rgba(0,0,0,.35),0 5px 14px rgba(0,0,0,.45),0 6px 60px var(--d-glow);}
-  .clock .colon{margin:0 .04em;color:var(--d-accent2);animation:blink 2s steps(1,end) infinite;}
+  .clock .colon{margin:0 .04em;color:var(--d-accent2);}
   @keyframes blink{50%{opacity:.25}}
   .secbar{position:relative;z-index:1;width:min(58vmin,560px);max-width:100%;height:clamp(5px,.85vmin,10px);border-radius:999px;background:var(--d-line);overflow:hidden;}
   .secfill{height:100%;width:0;border-radius:999px;background:var(--d-secbar);}
@@ -177,13 +177,18 @@
   .event.al-minimal{background:none;border-color:transparent;box-shadow:none;flex-direction:column;gap:.1em;text-align:center;padding-top:0;padding-bottom:0;}
   .event.al-minimal::before,.event.al-minimal .event-chip{display:none;}
   .event.al-minimal .event-body{align-items:center;}
-  .event.al-minimal .event-label{color:var(--d-text);font-weight:700;}
-  .event.al-minimal .event-value{color:var(--ev-c);font-size:clamp(2.6rem,10vmin,7rem);text-shadow:0 2px 0 rgba(0,0,0,.35),0 6px 30px rgba(0,0,0,.4);}
-  .event.al-minimal .event-sub{text-align:center;color:var(--d-text);opacity:.9;font-weight:600;}
+  .event.al-minimal .event-label{color:var(--d-text);font-weight:700;font-size:clamp(1.5rem,4.8vmin,3.6rem);}
+  .event.al-minimal .event-value{color:var(--ev-c);font-size:clamp(3.6rem,16vmin,12rem);line-height:.95;text-shadow:0 2px 0 rgba(0,0,0,.35),0 6px 30px rgba(0,0,0,.4);}
+  .event.al-minimal .event-sub{text-align:center;color:var(--d-text);opacity:.9;font-weight:600;font-size:clamp(1.2rem,3.6vmin,2.6rem);}
   .event.al-minimal .event-label,.event.al-minimal .event-sub{text-shadow:0 2px 0 rgba(0,0,0,.45),0 3px 16px rgba(0,0,0,.65);}
   .event.al-minimal.pulse{animation:none;}
-  .event.al-minimal.pulse .event-value{animation:pulseTxt 1.8s ease-in-out infinite;}
-  @keyframes pulseTxt{0%,100%{opacity:1}50%{opacity:.72}}
+  /* נקודתיים של השעון ושל הטיימר מהבהבים יחד: אותה מחלקה (tick-off) על כל הדף, בשניות האי-זוגיות */
+  .ev-colon{display:inline-block;}
+  :root.tick-off .colon,:root.tick-off .ev-colon{opacity:.25;}
+  @media (prefers-reduced-motion:reduce){:root.tick-off .colon,:root.tick-off .ev-colon{opacity:1;}}
+  /* מינימלי: הטיימר צמוד לשעון — השעון והטיימר יחד באמצע השטח הפנוי */
+  .display:has(> .event.al-minimal:not([hidden]))>.clock-wrap{flex:0 0 auto;margin-top:auto;}
+  .display:has(> .event.al-minimal:not([hidden]))>.event{margin-top:calc(-1 * clamp(4px,1vmin,14px));margin-bottom:auto;}
   /* פס זמן: הכרטיס + פס שמתקצר עד שהזמן נגמר */
   .event.al-progress.has-pct{padding-bottom:calc(clamp(16px,2.6vmin,30px) + 10px);}
   .event.al-progress.has-pct .event-bar{display:block;position:absolute;inset-inline:0;bottom:0;height:clamp(8px,1.1vmin,14px);background:rgba(127,127,127,.18);}
@@ -896,8 +901,13 @@ var MEDIA_UPLOAD = { cloud: "bzj0zmgh", preset: "luach-board" };
     var n=gal.length,img=document.getElementById("rPhoto"),dots=document.getElementById("rDots");
     if(img&&n){var idx=Math.floor(now.getTime()/12000)%n;if(img.getAttribute("data-src")!==gal[idx]){img.src=gal[idx];img.setAttribute("data-src",gal[idx]);img.classList.add("on");}if(dots){if(dots.childElementCount!==n){dots.innerHTML="";for(var i=0;i<n;i++)dots.appendChild(document.createElement("i"));}for(var j=0;j<dots.children.length;j++)dots.children[j].classList.toggle("on",j===idx);}}
   }
+  function setEvValue(v){if(elEvValue.getAttribute("data-v")===v)return;elEvValue.setAttribute("data-v",v);var m=/^(\d+):(\d\d)$/.exec(v);
+    if(m)elEvValue.setAttribute("dir","ltr");else elEvValue.removeAttribute("dir"); /* שעה תמיד משמאל לימין (אחרת הלוח מימין לשמאל הופך ל-27:07) */
+    if(m){elEvValue.textContent="";elEvValue.appendChild(document.createTextNode(m[1]));var c=document.createElement("span");c.className="ev-colon";c.textContent=":";elEvValue.appendChild(c);elEvValue.appendChild(document.createTextNode(m[2]));}
+    else elEvValue.textContent=v;}
   function renderClock(){
     var now=new Date();
+    document.documentElement.classList.toggle("tick-off",now.getSeconds()%2===1);
     maybeApplyTheme();
     elCH.textContent=pad2(now.getHours());elCM.textContent=pad2(now.getMinutes());
     if(elSecFill)elSecFill.style.width=((now.getSeconds()+now.getMilliseconds()/1000)/60*100).toFixed(2)+"%";
@@ -906,7 +916,7 @@ var MEDIA_UPLOAD = { cloud: "bzj0zmgh", preset: "luach-board" };
     var ce=document.getElementById("chabadEv");if(ce){var cev=todayChabadEvent(now);if(cev){ce.textContent="✡️ "+cev;ce.hidden=false;}else ce.hidden=true;}
     if(config.ksShow){var ks=sofZmanKS(now);if(ks){elZmanVal.textContent=fmtHM(ks);elZman.hidden=false;}else elZman.hidden=true;}else elZman.hidden=true;
     var ev=computeEvent(now);
-    if(ev){elEvent.className="event "+ev.cls+(ev.urgent?" pulse":"")+" al-"+(config.alertStyle||"minimal")+(ev.pct!=null?" has-pct":"");elEvent.style.setProperty("--ev-pct",ev.pct!=null?Math.max(0,Math.min(1,ev.pct)).toFixed(4):"1");elEvIcon.textContent=ev.icon;elEvLabel.textContent=ev.label;elEvLabel.hidden=!ev.label;elEvValue.textContent=ev.value;elEvSub.textContent=ev.sub;elEvSub.hidden=!ev.sub;elEvent.hidden=false;}else elEvent.hidden=true;
+    if(ev){elEvent.className="event "+ev.cls+(ev.urgent?" pulse":"")+" al-"+(config.alertStyle||"minimal")+(ev.pct!=null?" has-pct":"");elEvent.style.setProperty("--ev-pct",ev.pct!=null?Math.max(0,Math.min(1,ev.pct)).toFixed(4):"1");elEvIcon.textContent=ev.icon;elEvLabel.textContent=ev.label;elEvLabel.hidden=!ev.label;setEvValue(ev.value);elEvSub.textContent=ev.sub;elEvSub.hidden=!ev.sub;elEvent.hidden=false;}else elEvent.hidden=true;
     var onShab=config.shabbatMode&&isShabbat(now),shEl=document.getElementById("shabbat");
     if(shEl){
       if(onShab){ shEl.hidden=false;
@@ -1446,7 +1456,7 @@ var MEDIA_UPLOAD = { cloud: "bzj0zmgh", preset: "luach-board" };
     }
   }
 
-  loadCache();showMode();renderClock();setInterval(renderClock,250);initStore();
+  loadCache();showMode();(function clockLoop(){try{renderClock();}finally{setTimeout(clockLoop,250-(Date.now()%250)+4);}})();initStore();
   window.addEventListener("hashchange",function(){location.reload();});
 })();
 </script>
