@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0b0c10">
+<title>שליטה במחשב</title>
+<link rel="icon" href="apple-touch-icon.png">
+<style>
+  :root{--bg:#0b0c10;--card:#17181f;--card2:#20222b;--line:#2c2e38;--text:#f2f3f7;--muted:#9a9cab;--accent:#0a84ff;--green:#30d158;--red:#ff453a;--amber:#ffb340;}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,"Segoe UI",Arial,sans-serif;}
+  body{padding:max(12px,env(safe-area-inset-top)) 12px max(16px,env(safe-area-inset-bottom));min-height:100vh;}
+  h1{font-size:20px;margin:4px 4px 12px;display:flex;align-items:center;gap:8px;}
+  h1 a{margin-inline-start:auto;font-size:14px;color:var(--accent);text-decoration:none;font-weight:500;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px;margin-bottom:12px;}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+  button{font:inherit;color:var(--text);background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:44px;cursor:pointer;touch-action:manipulation;}
+  button:active{background:#2e3140;}
+  button.primary{background:var(--accent);border-color:var(--accent);font-weight:600;}
+  button.on{background:var(--amber);border-color:var(--amber);color:#111;font-weight:600;}
+  .grow{flex:1;}
+  .muted{color:var(--muted);font-size:14px;}
+  input{font:inherit;color:var(--text);background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px;width:100%;}
+  #pad{position:relative;height:46vh;min-height:240px;border-radius:18px;background:repeating-linear-gradient(45deg,#14151b,#14151b 12px,#16171e 12px,#16171e 24px);border:1px solid var(--line);touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden;}
+  #pad .hint{position:absolute;inset:auto 0 10px;text-align:center;color:#5d6070;font-size:13px;pointer-events:none;}
+  #pad.drag{outline:3px solid var(--amber);outline-offset:-3px;}
+  .mbtn{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px;}
+  .keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px;}
+  .keys button{padding:10px 4px;font-size:15px;}
+  #status{font-weight:600;}
+  .ok{color:var(--green);} .bad{color:var(--red);} .warn{color:var(--amber);}
+  #login{max-width:420px;margin:12vh auto 0;}
+  #msg{min-height:22px;margin-top:8px;}
+  .hidden{display:none!important;}
+  label.speed{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:14px;color:var(--muted);}
+  label.speed input{padding:0;}
+</style>
+</head>
+<body>
+
+<div id="notLocal" class="card hidden" style="max-width:520px;margin:10vh auto 0;">
+  <h1>🖱️ שליטה במחשב</h1>
+  <p>הדף הזה עובד רק כשהטלפון מחובר לרשת של מחשב המסך (הנקודה החמה), ונפתח מהכתובת של המחשב —
+     למשל <b dir="ltr">http://192.168.137.1:8770/remote.html</b>.</p>
+  <p class="muted">את הכתובת המדויקת רואים בדף הניהול (כשהוא נפתח מהמחשב) בלשונית "מידע", או בקיצור "כתובת-ניהול" בשולחן העבודה של המחשב.</p>
+</div>
+
+<div id="login" class="card hidden">
+  <h1>🔒 שליטה במחשב</h1>
+  <p class="muted">עכבר ומקלדת לכל המחשב של המסך. צריך את סיסמת הלוח.</p>
+  <form id="loginForm" autocomplete="off">
+    <input id="pw" type="password" placeholder="סיסמה" autocomplete="current-password" dir="ltr">
+    <button class="primary" style="width:100%;margin-top:10px;">כניסה</button>
+  </form>
+  <div id="msg" class="bad"></div>
+</div>
+
+<div id="app" class="hidden">
+  <h1>🖱️ שליטה במחשב <a href="./#manage">← דף הניהול</a></h1>
+
+  <div class="card">
+    <div class="row"><span>הלוח:</span><span id="status" class="muted">בודק…</span></div>
+    <div class="row" style="margin-top:10px;">
+      <button id="unlock" class="primary grow">🔓 שחרר את המסך (30 דק׳)</button>
+      <button id="lock" class="grow">🔒 החזר את הלוח</button>
+      <button id="reload">↻</button>
+    </div>
+    <div class="muted" style="margin-top:8px;">כשהלוח נעול הוא מכסה את כל המסך. "שחרר" מסתיר אותו כדי לעבוד במחשב, והוא חוזר לבד אחרי 30 דקות.</div>
+  </div>
+
+  <div id="pad"><div class="hint">אצבע אחת: הזזה · הקשה: לחיצה · שתי אצבעות: גלילה / הקשה = לחיצה ימנית · לחיצה ארוכה: גרירה</div></div>
+  <div class="mbtn" dir="ltr">
+    <button data-cmd="c l">לחיצה</button>
+    <button id="dragBtn">גרירה</button>
+    <button data-cmd="c r">לחיצה ימנית</button>
+  </div>
+  <label class="speed">מהירות <input id="speed" type="range" min="1" max="6" step="0.5" value="2.5" class="grow"></label>
+
+  <div class="card" style="margin-top:12px;">
+    <input id="kb" type="text" placeholder="⌨️ הקלד כאן — כל אות נשלחת מיד" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false">
+    <div class="keys" dir="ltr">
+      <button data-k="enter">Enter ⏎</button>
+      <button data-k="backspace">⌫</button>
+      <button data-k="esc">Esc</button>
+      <button data-k="tab">Tab</button>
+      <button data-k="left">←</button>
+      <button data-k="up">↑</button>
+      <button data-k="down">↓</button>
+      <button data-k="right">→</button>
+      <button data-k="win">⊞ Win</button>
+      <button data-k="alt+tab">Alt+Tab</button>
+      <button data-k="alt+shift">שפה</button>
+      <button data-k="delete">Del</button>
+      <button data-k="ctrl+c">העתק</button>
+      <button data-k="ctrl+v">הדבק</button>
+      <button data-k="ctrl+z">בטל</button>
+      <button data-k="ctrl+a">בחר הכל</button>
+      <button data-k="alt+f4">Alt+F4</button>
+      <button data-k="win+d">שולחן עבודה</button>
+      <button data-k="voldown">🔉 −</button>
+      <button data-k="volup">🔊 +</button>
+    </div>
+  </div>
+  <div class="muted" style="text-align:center;margin-top:6px;" id="netMsg"></div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var $=function(id){return document.getElementById(id);};
+  var TOKEN_KEY="luach_remote_token", token="";
+  try{token=localStorage.getItem(TOKEN_KEY)||"";}catch(e){}
+
+  function api(path,body){
+    return fetch("/api/remote/"+path,{method:body?"POST":"GET",headers:{"Content-Type":"application/json","X-Luach-Token":token},body:body?JSON.stringify(body):undefined})
+      .then(function(r){if(r.status===401&&path!=="login"){logout();throw new Error("login");}return r.json().then(function(j){j._status=r.status;return j;});});
+  }
+  function show(id){["notLocal","login","app"].forEach(function(x){$(x).classList.toggle("hidden",x!==id);});}
+  function logout(){token="";try{localStorage.removeItem(TOKEN_KEY);}catch(e){}show("login");}
+
+  // ---------- כניסה ----------
+  $("loginForm").addEventListener("submit",function(e){e.preventDefault();$("msg").textContent="";
+    api("login",{password:$("pw").value}).then(function(j){
+      if(j.token){token=j.token;try{localStorage.setItem(TOKEN_KEY,token);}catch(e){}$("pw").value="";start();}
+      else if(j._status===429)$("msg").textContent="יותר מדי ניסיונות. נסה שוב בעוד חצי דקה.";
+      else $("msg").textContent="סיסמה שגויה";
+    }).catch(function(){$("msg").textContent="אין חיבור למחשב המסך";});
+  });
+
+  // ---------- שליחת פקודות: מצרפים תנועות ושולחים בערך 30 פעמים בשנייה, אחת אחרי השנייה ----------
+  var queue=[],mx=0,my=0,sending=false,failCount=0;
+  function cmd(c){queue.push(c);}
+  function flush(){
+    if(sending)return;
+    var ix=Math.trunc(mx),iy=Math.trunc(my);
+    if(ix||iy){queue.unshift("m "+ix+" "+iy);mx-=ix;my-=iy;}
+    if(!queue.length)return;
+    var batch=queue.splice(0,200);sending=true;
+    api("input",{cmds:batch}).then(function(j){failCount=0;$("netMsg").textContent=j.ok?"":"⚠ העכבר/מקלדת זמינים רק במחשב Windows עם התוכנה מותקנת";})
+      .catch(function(){if(++failCount>2)$("netMsg").textContent="⚠ אין חיבור למחשב";})
+      .then(function(){sending=false;});
+  }
+  setInterval(flush,33);
+
+  // ---------- משטח המגע ----------
+  var pad=$("pad"),speed=$("speed"),dragging=false;
+  var t0=0,moved=0,maxT=0,last=null,lastTwo=null,longT=null,wheelAcc=0,hwheelAcc=0;
+  function avg(ts){var x=0,y=0;for(var i=0;i<ts.length;i++){x+=ts[i].clientX;y+=ts[i].clientY;}return{x:x/ts.length,y:y/ts.length};}
+  function setDrag(on){if(dragging===on)return;dragging=on;cmd(on?"d l":"u l");pad.classList.toggle("drag",on);$("dragBtn").classList.toggle("on",on);if(on&&navigator.vibrate)navigator.vibrate(30);}
+  pad.addEventListener("touchstart",function(e){e.preventDefault();
+    var n=e.touches.length;
+    if(n===1){t0=Date.now();moved=0;maxT=1;last=avg(e.touches);
+      clearTimeout(longT);longT=setTimeout(function(){if(moved<8&&maxT===1)setDrag(true);},550);}
+    else{maxT=Math.max(maxT,n);lastTwo=avg(e.touches);clearTimeout(longT);}
+  },{passive:false});
+  pad.addEventListener("touchmove",function(e){e.preventDefault();
+    var n=e.touches.length,p=avg(e.touches);
+    if(n===1&&last&&maxT===1){var dx=p.x-last.x,dy=p.y-last.y;moved+=Math.abs(dx)+Math.abs(dy);last=p;
+      var s=+speed.value,acc=1+Math.min(2,Math.hypot(dx,dy)/12);mx+=dx*s*acc;my+=dy*s*acc;
+      if(moved>8)clearTimeout(longT);}
+    else if(n>=2&&lastTwo){var ddy=p.y-lastTwo.y,ddx=p.x-lastTwo.x;moved+=Math.abs(ddx)+Math.abs(ddy);lastTwo=p;
+      wheelAcc+=ddy;hwheelAcc+=ddx;
+      var w=Math.trunc(wheelAcc/4),h=Math.trunc(hwheelAcc/4);
+      if(w){cmd("w "+Math.max(-999,Math.min(999,w)));wheelAcc-=w*4;}
+      if(h){cmd("h "+Math.max(-999,Math.min(999,-h)));hwheelAcc-=h*4;}}
+  },{passive:false});
+  pad.addEventListener("touchend",function(e){e.preventDefault();
+    if(e.touches.length)return;
+    clearTimeout(longT);
+    var quick=Date.now()-t0<300&&moved<10;
+    if(dragging&&maxT===1&&!$("dragBtn").dataset.sticky){setDrag(false);}
+    else if(quick){cmd(maxT>=3?"c m":maxT===2?"c r":"c l");}
+    last=lastTwo=null;wheelAcc=hwheelAcc=0;
+  },{passive:false});
+  // גם עם עכבר (למשל באייפד עם משטח מגע)
+  var mdown=null;
+  pad.addEventListener("mousedown",function(e){mdown={x:e.clientX,y:e.clientY,t:Date.now(),m:0};});
+  window.addEventListener("mousemove",function(e){if(!mdown)return;var dx=e.clientX-mdown.x,dy=e.clientY-mdown.y;mdown.m+=Math.abs(dx)+Math.abs(dy);mdown.x=e.clientX;mdown.y=e.clientY;mx+=dx*+speed.value;my+=dy*+speed.value;});
+  window.addEventListener("mouseup",function(){if(mdown&&mdown.m<6&&Date.now()-mdown.t<300)cmd("c l");mdown=null;});
+
+  $("dragBtn").addEventListener("click",function(){var on=!dragging;this.dataset.sticky=on?"1":"";setDrag(on);});
+  Array.prototype.forEach.call(document.querySelectorAll("[data-cmd]"),function(b){b.addEventListener("click",function(){cmd(b.getAttribute("data-cmd"));});});
+  Array.prototype.forEach.call(document.querySelectorAll("[data-k]"),function(b){b.addEventListener("click",function(){cmd("k "+b.getAttribute("data-k"));});});
+
+  // ---------- מקלדת: כל תו נשלח מיד (כל שפה). תו "שומר מקום" כדי ש-⌫ יעבוד גם כשהשדה ריק ----------
+  var kb=$("kb"),SENT=" ";
+  function b64(s){return btoa(unescape(encodeURIComponent(s)));}
+  function resetKb(){kb.value=SENT;try{kb.setSelectionRange(1,1);}catch(e){}}
+  kb.addEventListener("focus",resetKb);
+  kb.addEventListener("keydown",function(e){
+    if(e.key==="Enter"){e.preventDefault();cmd("k enter");}
+    else if(e.key==="Tab"){e.preventDefault();cmd("k tab");}
+    else if(e.key==="Escape"){e.preventDefault();cmd("k esc");}
+    else if(e.key&&e.key.indexOf("Arrow")===0){e.preventDefault();cmd("k "+e.key.slice(5).toLowerCase());}
+  });
+  kb.addEventListener("input",function(e){
+    var v=kb.value;
+    if(e.inputType==="deleteContentBackward"||v.length<SENT.length){cmd("k backspace");}
+    else if(e.inputType==="insertLineBreak"){cmd("k enter");}
+    else{var add=e.data!=null&&e.inputType==="insertText"?e.data:v.slice(SENT.length);if(add)cmd("t "+b64(add));}
+    resetKb();
+  });
+
+  // ---------- המסך (נעול / משוחרר) ----------
+  function fmtMin(ms){var m=Math.ceil(ms/60000);return m+" דק׳";}
+  function refresh(){api("status").then(function(j){
+    var s=j.screen||{},el=$("status");
+    if(!s.present){el.textContent="תוכנת המסך לא פועלת";el.className="warn";}
+    else if(s.locked){el.textContent="🔒 נעול (מוצג על כל המסך)";el.className="ok";}
+    else{el.textContent="🔓 משוחרר · חוזר בעוד "+fmtMin(s.remainMs);el.className="warn";}
+    if(!j.input)$("netMsg").textContent="⚠ העכבר/מקלדת זמינים רק במחשב Windows עם התוכנה מותקנת";
+  }).catch(function(){});}
+  function screen(action){api("screen",{action:action,minutes:30}).then(function(){setTimeout(refresh,1800);});}
+  $("unlock").addEventListener("click",function(){screen("unlock");});
+  $("lock").addEventListener("click",function(){screen("lock");});
+  $("reload").addEventListener("click",function(){screen("reload");});
+
+  var started=false;
+  function start(){show("app");if(started)return;started=true;refresh();setInterval(refresh,4000);}
+
+  // הדף עובד רק כשהוא מוגש מהמחשב של המסך (השרת המקומי)
+  fetch("/api/info",{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json();})
+    .then(function(){if(token)api("status").then(function(j){if(j._status===200)start();}).catch(function(){});else show("login");})
+    .catch(function(){show("notLocal");});
+})();
+</script>
+</body>
+</html>

@@ -21,6 +21,9 @@ echo   [1/6] Node.js נמצא
 rem עוצרים את שומר-המסך הישן לפני שמחליפים את הקובץ שלו (cmd קורא קובץ bat תוך כדי ריצה)
 powershell -NoProfile -Command "Get-CimInstance Win32_Process -Filter \"Name='cmd.exe'\" | Where-Object { $_.CommandLine -like '*board-kiosk.bat*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }" >nul 2>&1
 taskkill /f /im LuachScreen.exe >nul 2>&1
+taskkill /f /im LuachInput.exe >nul 2>&1
+rem עוצרים גם את השרת המקומי הישן (והלולאה שמפעילה אותו), כדי שההתקנה תעלה את הגרסה החדשה
+powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { ($_.Name -eq 'cmd.exe' -and $_.CommandLine -like '*start-local.bat*') -or ($_.Name -eq 'node.exe' -and $_.CommandLine -like '*luach-local.js*') } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }" >nul 2>&1
 timeout /t 2 /nobreak >nul
 
 if not exist "C:\luach" md "C:\luach"

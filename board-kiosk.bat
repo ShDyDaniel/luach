@@ -13,6 +13,9 @@ if exist "%DIR%\app\local\luach-local.js" (
 )
 rem תוכנת המסך המלא (LuachScreen) מותקנת? משתמשים בה במקום Chrome — היא לא יכולה לצאת ממסך מלא
 set "SCREEN=%DIR%\app\screen\LuachScreen.exe"
+set "PAUSED=%DIR%\screen-paused.flag"
+rem הדלקה חדשה: אם התוכנה נסגרה עם סיסמה לפני הכיבוי — היא חוזרת עכשיו
+if exist "%PAUSED%" del "%PAUSED%" >nul 2>&1
 set "PROFILE=%DIR%\chrome-profile"
 set "FLAGS=--kiosk --start-fullscreen --user-data-dir=%PROFILE% --no-first-run --no-default-browser-check --disable-infobars --disable-session-crashed-bubble --hide-crash-restore-bubble --disable-features=TranslateUI --autoplay-policy=no-user-gesture-required --overscroll-history-navigation=0 --noerrdialogs --disable-pinch --disable-component-update --check-for-update-interval=604800 --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows"
 
@@ -55,6 +58,8 @@ timeout /t 12 /nobreak >nul
 goto loop
 
 :screenapp
+rem נסגרה עם סיסמה? לא פותחים מחדש (עד ההדלקה הבאה, או פתיחה ידנית מהקיצור "לוח הקומה")
+if exist "%PAUSED%" goto wait
 rem התוכנה לא רצה (נסגרה/קרסה)? פותחים אותה שוב
 tasklist /fi "imagename eq LuachScreen.exe" 2>nul | find /i "LuachScreen.exe" >nul
 if errorlevel 1 start "" "%SCREEN%" "%URL%"

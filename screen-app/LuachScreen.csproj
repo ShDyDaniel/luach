@@ -19,6 +19,9 @@
     <DebugType>none</DebugType>
   </PropertyGroup>
   <ItemGroup>
+    <!-- התיקייה input היא תוכנה נפרדת (LuachInput) -->
+    <Compile Remove="input/**" />
+    <None Remove="input/**" />
     <Reference Include="System.Windows.Forms" />
     <Reference Include="System.Drawing" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4258.31" />

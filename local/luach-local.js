@@ -7,7 +7,8 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const { execFile } = require('child_process');
+const { execFile, spawn } = require('child_process');
+const crypto = require('crypto');
 
 const PORT = Number(process.env.LUACH_PORT) || 8770;
 const ROOT = path.resolve(__dirname, '..');
@@ -123,6 +124,7 @@ const server = http.createServer(async (req, res) => {
       if (!isLoopback(req.socket.remoteAddress)) return json(res, 403, {});
       return pressF11((result) => json(res, 200, { result }));
     }
+    if (pathname.startsWith('/api/remote/') || pathname === '/api/screen/poll') return remoteApi(req, res, pathname);
     if (pathname === '/api/info') return json(res, 200, { cloud, addresses: lanAddresses(), port: PORT, clients: clients.size });
     if (pathname.startsWith('/api/')) return json(res, 404, {});
     if (req.method !== 'GET' && req.method !== 'HEAD') return json(res, 405, {});
@@ -174,6 +176,96 @@ $ws.SendKeys('{F11}'); 'ok'
       console.log(`Fullscreen request: ${result}`);
       done(result);
     });
+}
+
+// ---------- שליטה במחשב מהאייפון (עכבר, מקלדת, שחרור הלוח) ----------
+// הסיסמה נשמרת רק כגיבוב PBKDF2 (המאגר ציבורי) — אותו גיבוב כמו בתוכנה LuachScreen.
+const PW_SALT = 'luach-screen-v1';
+const PW_HASH = 'a0c0828e281aaab916ac06bcd1f482bfa3001530303abc4b83531693584d841e';
+const TOKEN_MS = 12 * 3600 * 1000;
+const tokens = new Map(); // token -> expiry
+const loginFails = new Map(); // ip -> { n, until }
+// LUACH_INPUT: לבדיקות — תוכנה אחרת שמקבלת את הפקודות במקום LuachInput.exe
+const INPUT_EXE = process.env.LUACH_INPUT || path.join(ROOT, 'screen', 'LuachInput.exe');
+const CMD_RE = /^(m -?\d{1,4} -?\d{1,4}|c [lrm]|dbl|[du] [lr]|[wh] -?\d{1,3}|t [A-Za-z0-9+/=]{1,8000}|k [a-z0-9+]{1,40}|p)$/;
+let screenCmd = { seq: Date.now(), action: '', ms: 0 };   // הפקודה האחרונה לתוכנת המסך
+let screenState = { seen: 0, locked: true, remainMs: 0 }; // מה שהתוכנה דיווחה בפעם האחרונה
+let inputProc = null;
+
+function checkPassword(pw) {
+  const got = crypto.pbkdf2Sync(String(pw || ''), PW_SALT, 100000, 32, 'sha256');
+  return crypto.timingSafeEqual(got, Buffer.from(PW_HASH, 'hex'));
+}
+
+function authorized(req) {
+  const t = req.headers['x-luach-token'];
+  const exp = t && tokens.get(t);
+  if (!exp) return false;
+  if (exp < Date.now()) { tokens.delete(t); return false; }
+  return true;
+}
+
+function inputAvailable() { return (process.platform === 'win32' || !!process.env.LUACH_INPUT) && fs.existsSync(INPUT_EXE); }
+
+function sendInput(lines) {
+  if (!inputAvailable()) return false;
+  if (!inputProc) {
+    inputProc = spawn(INPUT_EXE, [], { windowsHide: true, stdio: ['pipe', 'ignore', 'pipe'] });
+    inputProc.stderr.on('data', (d) => console.error('Input:', String(d).trim()));
+    inputProc.on('exit', () => { inputProc = null; });
+    inputProc.on('error', (e) => { console.error('Input:', e.message); inputProc = null; });
+    inputProc.stdin.on('error', () => {});
+  }
+  inputProc.stdin.write(lines.join('\n') + '\n');
+  return true;
+}
+
+async function remoteApi(req, res, pathname) {
+  const ip = req.socket.remoteAddress || '';
+  if (pathname === '/api/screen/poll') {
+    // רק תוכנת המסך שרצה על המחשב עצמו שואלת כאן
+    if (!isLoopback(ip)) return json(res, 403, {});
+    const q = new URL(req.url, 'http://local').searchParams;
+    screenState = { seen: Date.now(), locked: q.get('locked') !== '0', remainMs: Number(q.get('remainMs')) || 0 };
+    return json(res, 200, screenCmd);
+  }
+  if (pathname === '/api/remote/login' && req.method === 'POST') {
+    const f = loginFails.get(ip) || { n: 0, until: 0 };
+    if (f.until > Date.now()) return json(res, 429, { error: 'wait', waitMs: f.until - Date.now() });
+    const body = await readBody(req).catch(() => ({}));
+    if (!checkPassword(body && body.password)) {
+      f.n += 1;
+      if (f.n >= 5) { f.n = 0; f.until = Date.now() + 30000; }
+      loginFails.set(ip, f);
+      return json(res, 401, { error: 'bad password' });
+    }
+    loginFails.delete(ip);
+    const token = crypto.randomBytes(24).toString('hex');
+    tokens.set(token, Date.now() + TOKEN_MS);
+    return json(res, 200, { token });
+  }
+  if (!authorized(req)) return json(res, 401, { error: 'login' });
+  if (pathname === '/api/remote/status') {
+    return json(res, 200, {
+      input: inputAvailable(),
+      screen: { present: Date.now() - screenState.seen < 5000, locked: screenState.locked, remainMs: screenState.remainMs },
+    });
+  }
+  if (pathname === '/api/remote/input' && req.method === 'POST') {
+    const body = await readBody(req);
+    const cmds = Array.isArray(body && body.cmds) ? body.cmds.slice(0, 200).map(String) : [];
+    if (!cmds.every((c) => CMD_RE.test(c))) return json(res, 400, { error: 'bad command' });
+    return json(res, 200, { ok: sendInput(cmds) });
+  }
+  if (pathname === '/api/remote/screen' && req.method === 'POST') {
+    const body = await readBody(req);
+    const action = body && body.action;
+    if (!['unlock', 'lock', 'reload'].includes(action)) return json(res, 400, { error: 'bad action' });
+    const minutes = Math.min(240, Math.max(1, Number(body.minutes) || 30));
+    screenCmd = { seq: screenCmd.seq + 1, action, ms: minutes * 60000 };
+    return json(res, 200, { ok: true });
+  }
+  return json(res, 404, {});
 }
 
 // ---------- Firebase sync (REST) ----------
