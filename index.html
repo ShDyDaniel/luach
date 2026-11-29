@@ -187,8 +187,14 @@
   :root.tick-off .colon,:root.tick-off .ev-colon{opacity:.25;}
   @media (prefers-reduced-motion:reduce){:root.tick-off .colon,:root.tick-off .ev-colon{opacity:1;}}
   /* מינימלי: הטיימר צמוד לשעון — השעון והטיימר יחד באמצע השטח הפנוי */
-  .display:has(> .event.al-minimal:not([hidden]))>.clock-wrap{flex:0 0 auto;margin-top:auto;}
-  .display:has(> .event.al-minimal:not([hidden]))>.event{margin-top:calc(-1 * clamp(4px,1vmin,14px));margin-bottom:auto;}
+  /* טיימר שיוצא (data-leaving) כבר לא נחשב בפריסה — אחרת הכול "קופץ" בסוף האנימציה */
+  .display:has(> .event.al-minimal:not([hidden]):not([data-leaving]))>.clock-wrap{flex:0 0 auto;margin-top:auto;}
+  .display:has(> .event.al-minimal:not([hidden]):not([data-leaving]))>.event{margin-top:calc(-1 * clamp(4px,1vmin,14px));margin-bottom:auto;}
+  /* הודעה בלי כותרת (למשל "הפנימייה ננעלה") — אותו רווח מהפס כמו בין הפס לשעון */
+  .event.al-minimal .event-label[hidden]+.event-value{margin-top:clamp(18px,4vmin,48px);}
+  /* מצב טיימר (מינימלי): השורה העליונה יוצאת מהזרימה, כך שהשעון והטיימר יחד באמצע המסך כולו */
+  .display.timer-mode:has(> .event.al-minimal:not([data-leaving]))>.disp-top{position:absolute;top:clamp(20px,3.4vmin,52px);left:clamp(20px,3.4vmin,52px);right:clamp(20px,3.4vmin,52px);z-index:2;}
+  .display.timer-mode .chabad-ev{display:none!important;}
   /* פס זמן: הכרטיס + פס שמתקצר עד שהזמן נגמר */
   .event.al-progress.has-pct{padding-bottom:calc(clamp(16px,2.6vmin,30px) + 10px);}
   .event.al-progress.has-pct .event-bar{display:block;position:absolute;inset-inline:0;bottom:0;height:clamp(8px,1.1vmin,14px);background:rgba(127,127,127,.18);}
@@ -901,6 +907,31 @@ var MEDIA_UPLOAD = { cloud: "bzj0zmgh", preset: "luach-board" };
     var n=gal.length,img=document.getElementById("rPhoto"),dots=document.getElementById("rDots");
     if(img&&n){var idx=Math.floor(now.getTime()/12000)%n;if(img.getAttribute("data-src")!==gal[idx]){img.src=gal[idx];img.setAttribute("data-src",gal[idx]);img.classList.add("on");}if(dots){if(dots.childElementCount!==n){dots.innerHTML="";for(var i=0;i<n;i++)dots.appendChild(document.createElement("i"));}for(var j=0;j<dots.children.length;j++)dots.children[j].classList.toggle("on",j===idx);}}
   }
+  /* ===== מעבר למצב טיימר וממנו: היום יום יורד ונעלם, השעון גולש למרכז, הטיימר עולה (ובחזרה) ===== */
+  var timerMode=false;
+  function noMotion(){return isPreview||(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)||!Element.prototype.animate;}
+  function fadeAway(el){
+    var r=el.getBoundingClientRect(),cs=el.style;el.dataset.leaving="1";
+    cs.position="fixed";cs.left=r.left+"px";cs.top=r.top+"px";cs.width=r.width+"px";cs.height=r.height+"px";cs.margin="0";cs.zIndex="3";cs.boxSizing="border-box";
+    var a=el.animate([{opacity:1,transform:"none"},{opacity:0,transform:"translateY(56px)"}],{duration:650,easing:"cubic-bezier(.4,0,1,1)",fill:"forwards"});
+    a.onfinish=function(){a.cancel();["position","left","top","width","height","margin","zIndex","boxSizing"].forEach(function(k){cs[k]="";});delete el.dataset.leaving;el.hidden=true;};
+  }
+  function timerFlipStart(on,ev){
+    timerMode=on;
+    var st={on:on,first:document.getElementById("clock").getBoundingClientRect()};
+    if(noMotion())return st;
+    var leave=on?document.getElementById("hyyPanel"):(ev?null:elEvent); /* ביציאה לאירוע רגיל (למשל "לילה טוב") — מתחלף במקום */
+    if(leave&&!leave.hidden&&!leave.dataset.leaving)fadeAway(leave);
+    return st;
+  }
+  function timerFlipEnd(st){
+    document.getElementById("display").classList.toggle("timer-mode",st.on);
+    if(noMotion())return;
+    var cw=document.querySelector("#display>.clock-wrap"),dy=st.first.top-document.getElementById("clock").getBoundingClientRect().top;
+    if(cw&&Math.abs(dy)>1)cw.animate([{translate:"0 "+dy+"px"},{translate:"0 0"}],{duration:1100,easing:"cubic-bezier(.22,.9,.24,1)"});
+    var enter=st.on?elEvent:document.getElementById("hyyPanel");
+    if(enter&&!enter.hidden&&!enter.dataset.leaving)enter.animate([{opacity:0,transform:"translateY(40px) scale(.96)"},{opacity:1,transform:"none"}],{duration:850,delay:st.on?350:300,easing:"cubic-bezier(.22,.9,.24,1)",fill:"backwards"});
+  }
   function setEvValue(v){if(elEvValue.getAttribute("data-v")===v)return;elEvValue.setAttribute("data-v",v);var m=/^(\d+):(\d\d)$/.exec(v);
     if(m)elEvValue.setAttribute("dir","ltr");else elEvValue.removeAttribute("dir"); /* שעה תמיד משמאל לימין (אחרת הלוח מימין לשמאל הופך ל-27:07) */
     if(m){elEvValue.textContent="";elEvValue.appendChild(document.createTextNode(m[1]));var c=document.createElement("span");c.className="ev-colon";c.textContent=":";elEvValue.appendChild(c);elEvValue.appendChild(document.createTextNode(m[2]));}
@@ -916,7 +947,8 @@ var MEDIA_UPLOAD = { cloud: "bzj0zmgh", preset: "luach-board" };
     var ce=document.getElementById("chabadEv");if(ce){var cev=todayChabadEvent(now);if(cev){ce.textContent="✡️ "+cev;ce.hidden=false;}else ce.hidden=true;}
     if(config.ksShow){var ks=sofZmanKS(now);if(ks){elZmanVal.textContent=fmtHM(ks);elZman.hidden=false;}else elZman.hidden=true;}else elZman.hidden=true;
     var ev=computeEvent(now);
-    if(ev){elEvent.className="event "+ev.cls+(ev.urgent?" pulse":"")+" al-"+(config.alertStyle||"minimal")+(ev.pct!=null?" has-pct":"");elEvent.style.setProperty("--ev-pct",ev.pct!=null?Math.max(0,Math.min(1,ev.pct)).toFixed(4):"1");elEvIcon.textContent=ev.icon;elEvLabel.textContent=ev.label;elEvLabel.hidden=!ev.label;setEvValue(ev.value);elEvSub.textContent=ev.sub;elEvSub.hidden=!ev.sub;elEvent.hidden=false;}else elEvent.hidden=true;
+    var tmOn=!!(ev&&ev.urgent),tmFlip=(tmOn!==timerMode)?timerFlipStart(tmOn,ev):null;
+    if(ev){elEvent.className="event "+ev.cls+(ev.urgent?" pulse":"")+" al-"+(config.alertStyle||"minimal")+(ev.pct!=null?" has-pct":"");elEvent.style.setProperty("--ev-pct",ev.pct!=null?Math.max(0,Math.min(1,ev.pct)).toFixed(4):"1");elEvIcon.textContent=ev.icon;elEvLabel.textContent=ev.label;elEvLabel.hidden=!ev.label;setEvValue(ev.value);elEvSub.textContent=ev.sub;elEvSub.hidden=!ev.sub;elEvent.hidden=false;}else if(!elEvent.dataset.leaving)elEvent.hidden=true;
     var onShab=config.shabbatMode&&isShabbat(now),shEl=document.getElementById("shabbat");
     if(shEl){
       if(onShab){ shEl.hidden=false;
@@ -944,7 +976,8 @@ var MEDIA_UPLOAD = { cloud: "bzj0zmgh", preset: "luach-board" };
     }
     var omEl=document.getElementById("omer");if(omEl){var _om=omerDay(now);if(_om&&!onShab){omEl.textContent="🌾 "+omerNusach(_om);omEl.hidden=false;}else omEl.hidden=true;}
     // בזמן טיימר (כיבוי אורות / הפקדת טלפונים / נעילה) היום יום מפנה מקום לשעון ולטיימר, וחוזר אחריו
-    var hyyP=document.getElementById("hyyPanel");if(hyyP){var _hyc=(config.hyyMode==="always"&&!onShab&&!(ev&&ev.urgent))?hayomYomFor(now):null;if(_hyc){document.getElementById("hyyPanelDate").textContent=hebrewDate(now);var _ht=document.getElementById("hyyPanelText");var _was=hyyP.hidden;if(_ht.textContent!==_hyc.s){_ht.textContent=_hyc.s;_was=true;}hyyP.hidden=false;if(_was)fitHyy();}else hyyP.hidden=true;}
+    var hyyP=document.getElementById("hyyPanel");if(hyyP){var _hyc=(config.hyyMode==="always"&&!onShab&&!(ev&&ev.urgent))?hayomYomFor(now):null;if(_hyc){document.getElementById("hyyPanelDate").textContent=hebrewDate(now);var _ht=document.getElementById("hyyPanelText");var _was=hyyP.hidden;if(_ht.textContent!==_hyc.s){_ht.textContent=_hyc.s;_was=true;}hyyP.hidden=false;if(_was)fitHyy();}else if(!hyyP.dataset.leaving)hyyP.hidden=true;}
+    if(tmFlip)timerFlipEnd(tmFlip);
     var _rbm=(!onShab?(config.rebbeMode||"off"):"off"),_rbu=(_rbm!=="off")?rebbePhotoFor(now):"";
     var _pEl=document.getElementById("rebbePanelEl"),_pImg=document.getElementById("rebbePanelImg"),_bEl=document.getElementById("rebbeBgEl"),_bImg=document.getElementById("rebbeBgImg");
     if(_pEl){if(_rbm==="panel"&&_rbu){if(_pImg.getAttribute("data-u")!==_rbu){_pImg.src=_rbu;_pImg.setAttribute("data-u",_rbu);}_pEl.hidden=false;}else _pEl.hidden=true;}
