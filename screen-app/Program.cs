@@ -88,7 +88,7 @@ namespace LuachScreen
                 {
                     // מותקן: השרת רץ בתהליך הרקע (כדי שהשליטה מהאייפון תעבוד גם כשהלוח סגור).
                     // רק הורץ, בלי התקנה: השרת רץ כאן, בתוך החלון.
-                    if (!IsInstalledCopy) { LocalServer.Start(); RemoteCloud.Start(); }
+                    if (!IsInstalledCopy) { LocalServer.Start(); RemoteCloud.Start(); BleServer.Start(); }
                     url = $"http://localhost:{Port}/";
                 }
                 if (IsInstalledCopy) Setup.EnsureWatchdog();

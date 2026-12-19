@@ -161,7 +161,12 @@ namespace LuachScreen
             if (seq <= lastSeq) { Program.Log("remote cloud: old seq ignored"); return; }
             if (!Verify(key, seq, cmds, sig)) { Program.Log("remote cloud: bad signature ignored"); return; }
             lastSeq = seq;
+            Execute(cmds);
+        }
 
+        /// <summary>מבצע פקודות מהאייפון (אחרי שאומתו): "S <פעולה> <דקות>" ללוח, והשאר עכבר/מקלדת.</summary>
+        public static void Execute(IEnumerable<string> cmds)
+        {
             var input = new List<string>();
             foreach (var cmd in cmds)
             {
@@ -210,9 +215,9 @@ namespace LuachScreen
         }
 
         /// <summary>המצב לאייפון (נקרא מהסנכרון כל 5 שניות).</summary>
-        public static string StateJson()
+        public static string StateJson(bool serverTs = true)
         {
-            return $"{{\"present\":{(LocalServer.ScreenPresent ? "true" : "false")},\"locked\":{(LocalServer.ScreenLocked ? "true" : "false")},\"remainMs\":{LocalServer.ScreenRemainMs},\"key\":{(RemoteKey.Has ? "true" : "false")},\"cursorHidden\":{(Input.CursorHidden ? "true" : "false")},\"app\":{LocalServer.AppJson()},\"ts\":{{\".sv\":\"timestamp\"}}}}";
+            return $"{{\"present\":{(LocalServer.ScreenPresent ? "true" : "false")},\"locked\":{(LocalServer.ScreenLocked ? "true" : "false")},\"remainMs\":{LocalServer.ScreenRemainMs},\"key\":{(RemoteKey.Has ? "true" : "false")},\"cursorHidden\":{(Input.CursorHidden ? "true" : "false")},\"app\":{LocalServer.AppJson()},\"ts\":{(serverTs ? "{\".sv\":\"timestamp\"}" : DateTimeOffset.UtcNow.ToUnixTimeMilliseconds().ToString())}}}";
         }
     }
 }

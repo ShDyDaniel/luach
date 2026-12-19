@@ -126,6 +126,7 @@ namespace LuachScreen
                 AppUpdate.CleanupOld();
                 LocalServer.Start();
                 RemoteCloud.Start();
+                BleServer.Start();
                 while (true)
                 {
                     if (!File.Exists(Program.PausedFlag) && !IsScreenRunning()) { StartScreen(); Thread.Sleep(8000); }

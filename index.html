@@ -436,6 +436,8 @@
           <div class="c-row"><span class="lbl">מסך מלא<small>מכניס את הדפדפן במסך למסך מלא (כמו F11)</small></span><button type="button" class="c-btn secondary" id="fsRemote" style="width:auto;padding:8px 16px;">⛶ מסך מלא</button></div>
           <div class="c-row"><span class="lbl">רענון המסך<small>טוען מחדש את הלוח במסך, כולל שינויים חדשים באתר — בלי להתקין כלום</small></span><button type="button" class="c-btn secondary" id="reloadRemote" style="width:auto;padding:8px 16px;">↻ רענון</button></div>
           <a class="c-row tap" href="remote.html" target="_blank" rel="noopener" style="text-decoration:none;color:inherit;"><span class="lbl">🖱️ שליטה במחשב<small>עכבר ומקלדת לכל המחשב ושחרור הלוח (עם סיסמה) — דרך האינטרנט, או דרך הנקודה החמה גם בלי אינטרנט.</small></span><span class="chev">↗</span></a>
+          <div class="c-row" id="bleMgRow" hidden><span class="lbl">🔵 חיבור בבלוטוס<small id="bleMgTxt">שליטה בכל ההגדרות ישירות מהטלפון למחשב — גם בלי אינטרנט (צריך להיות קרוב למחשב)</small></span><button type="button" class="c-btn secondary" id="bleMgBtn" style="width:auto;padding:8px 16px;">התחבר</button></div>
+          <div class="c-row" id="bleMgHint" hidden><span class="lbl">🔵 בלוטוס<small>לשליטה בבלוטוס בלי אינטרנט: לפתוח את דף הניהול באפליקציה Bluefy מה-App Store</small></span></div>
           <a class="c-row tap" href="remote.html#update" target="_blank" rel="noopener" style="text-decoration:none;color:inherit;"><span class="lbl">💻 תוכנת המסך · עדכון<small id="appVer">עדכון התוכנה במחשב המסך והפעלה מחדש</small></span><span class="chev">↗</span></a>
         </div></div>
         <div class="c-section"><div class="c-hdr"><span class="hi" style="background:rgba(0,122,255,.16)">👁️</span><span>תצוגה מקדימה חיה</span></div>
@@ -598,6 +600,7 @@ var MEDIA_UPLOAD = { cloud: "bzj0zmgh", preset: "luach-board" };
 /* ============================================================ */
 </script>
 
+<script src="ble.js"></script>
 <script src="hayomyom.js"></script>
 <!-- תמונות הרבי: 6 קבצים קטנים (תמונה לכל אחד) כדי לעבור את מסנן רימון שחותך קבצים מעל ~220KB -->
 <script src="rebbe-1.js"></script>
@@ -1424,7 +1427,8 @@ var MEDIA_UPLOAD = { cloud: "bzj0zmgh", preset: "luach-board" };
       else if((e.key==="n"||e.key==="N"||e.key==="נ")&&mode==="display"&&!/^(input|textarea)$/i.test(tag)){location.hash="#manage";}
     });
   }
-  function setStatus(txt,off){if(mode!=="manage")return;var s=$("syncStatus"),gs=$("gateStatus");if(s){s.textContent=txt;s.className="c-status"+(off?" off":"");}if(off&&gs){gs.hidden=false;gs.textContent=txt;}}
+  var bleSess=null,bleOn=false,lastStatus=["",false];
+  function setStatus(txt,off){if(mode!=="manage")return;lastStatus=[txt,off];if(bleOn){txt="🔵 מחובר בבלוטוס ✓"+(off?"":" · "+txt);off=false;}var s=$("syncStatus"),gs=$("gateStatus");if(s){s.textContent=txt;s.className="c-status"+(off?" off":"");}if(off&&gs){gs.hidden=false;gs.textContent=txt;}}
 
   /* עדכונים שמגיעים מ-Firebase או מהשרת המקומי — אותו טיפול, השינוי האחרון גובר */
   function onConfigVal(r){if(r&&(r.updatedAt||0)>=(config.updatedAt||0)){var _oldVid=config.dailyVidUrl;config=Object.assign({},DEFAULTS,r);saveCache();if(config.dailyVidUrl!==_oldVid){dailyPlayedKey=null;try{localStorage.removeItem("board_dailyvid_played");}catch(e){}}}else if(r&&store){writeChain=writeChain.then(function(){return store.saveConfig(Object.assign({},config));}).catch(function(){});}applyTheme();syncInputs();handleFsReq();handleReloadReq();}
@@ -1456,7 +1460,37 @@ var MEDIA_UPLOAD = { cloud: "bzj0zmgh", preset: "luach-board" };
     if(mode==="display"&&!isPreview){var beat=function(){post("status",{fs:isFullNow()}).catch(function(){});};beat();setInterval(beat,20000);}
     else setInterval(renderScreenStatus,5000);
   }
+  /* בלוטוס (Bluefy): ההגדרות עוברות ישירות למחשב של המסך, מוצפנות — גם כשאין אינטרנט */
+  function setupBle(){
+    if(mode!=="manage"||window.LUACH_LOCAL||!$("bleMgRow"))return;
+    if(!(window.LuachBle&&LuachBle.supported())){if(/iPhone|iPad/.test(navigator.userAgent))$("bleMgHint").hidden=false;return;}
+    $("bleMgRow").hidden=false;
+    var btn=$("bleMgBtn"),txt=$("bleMgTxt"),base=null;
+    function ui(state){bleOn=state==="connected";btn.textContent=bleSess?"ניתוק":"התחבר";
+      txt.textContent=!bleSess?"שליטה בכל ההגדרות ישירות מהטלפון למחשב — גם בלי אינטרנט (צריך להיות קרוב למחשב)":bleOn?"מחובר ישירות למחשב ✓ כל שינוי נשמר בו מיד":"מתחבר מחדש…";
+      setStatus(lastStatus[0],lastStatus[1]);}
+    function wrap(){ /* שומרים גם בבלוטוס וגם בענן (בלי לחכות לענן — בלי אינטרנט הוא לא עונה) */
+      base=store;
+      function both(k,fn){return function(o){if(base)try{base[fn](o).catch(function(){});}catch(e){}return bleSess&&bleSess.ready?bleSess.send("B"+k+"\n"+JSON.stringify(o)):Promise.resolve();};}
+      store={saveConfig:both("config","saveConfig"),saveMsgs:both("msgs","saveMsgs"),saveMedia:both("media","saveMedia")};
+    }
+    function onText(t){var k=t[0],b=t.slice(1),nl=b.indexOf("\n"),v;
+      if(k==="K"){try{v=JSON.parse(b.slice(nl+1));}catch(e){return;}var key=b.slice(0,nl);
+        if(key==="config"){if(v)onConfigVal(v);}else if(key==="msgs")onMsgsVal(v);else if(key==="media")onMediaVal(v);else if(key==="status"){lastScreen=v;renderScreenStatus();}}
+      else if(k==="S"){try{v=JSON.parse(b);}catch(e){return;}if(v&&v.app)showAppVer(v.app);if(v&&v.ts&&!(window.firebase&&firebase.apps&&firebase.apps.length))serverSkew=v.ts-Date.now();}}
+    btn.addEventListener("click",function(){
+      if(bleSess){var s=bleSess;bleSess=null;s.close();if(base){store=base;base=null;}ui();return;}
+      var kh="";try{kh=localStorage.getItem("luach_remote_key")||"";}catch(e){}
+      var pwP=kh?Promise.resolve(kh):Promise.resolve(prompt("סיסמת הלוח:")).then(function(pw){return pw?LuachBle.keyFromPassword(pw):null;}).then(function(k){if(!k)throw {code:"bad"};try{localStorage.setItem("luach_remote_key",k);}catch(e){}return k;});
+      txt.textContent="מחפש את המחשב…";
+      pwP.then(function(k){return LuachBle.connect({keyHex:k,askPassword:function(){return prompt("בפעם הראשונה צריך להקליד את סיסמת הלוח כדי לחבר את המחשב:");},
+          onMessage:onText,onState:function(s){if(s==="connected"&&bleSess)bleSess.send("G").catch(function(){});if(s==="closed"&&bleSess){bleSess=null;if(base){store=base;base=null;}}ui(s);}});})
+        .then(function(sess){bleSess=sess;wrap();ui("connected");sess.send("G");toast("מחובר בבלוטוס ✓");})
+        .catch(function(e){if(e&&e.code==="bad"){try{localStorage.removeItem("luach_remote_key");}catch(_){}}var m=LuachBle.errText(e);ui();if(m){txt.textContent="⚠ "+m;toast(m);}});
+    });
+  }
   function initStore(){
+    setupBle();
     if(window.LUACH_LOCAL){initLocalStore();return;}
     if(!window.firebase||!firebaseConfig.databaseURL||String(firebaseConfig.databaseURL).indexOf("PASTE")>-1){setStatus("⚠ Firebase עדיין לא הוגדר (ערוך את firebaseConfig בקובץ).",true);return;}
     if(String(firebaseConfig.apiKey||"").indexOf("PASTE")>-1)delete firebaseConfig.apiKey;

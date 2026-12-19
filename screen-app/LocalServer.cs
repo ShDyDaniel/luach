@@ -166,7 +166,21 @@ namespace LuachScreen
 
         static List<Sse> Snapshot() { lock (clients) { clients.RemoveAll(c => c.Dead); return clients.ToList(); } }
         static string Event(string k, string rawValue) => $"data: {{\"k\":\"{k}\",\"v\":{rawValue ?? "null"},\"t\":{Now()}}}\n\n";
-        static void Broadcast(string k, string raw) { var e = Event(k, raw); foreach (var c in Snapshot()) c.Send(e); }
+        static void Broadcast(string k, string raw)
+        {
+            var e = Event(k, raw); foreach (var c in Snapshot()) c.Send(e);
+            try { OnBroadcast?.Invoke(k, raw); } catch { }
+        }
+        /// <summary>כל שינוי בלוח (גם לבלוטוס).</summary>
+        public static Action<string, string> OnBroadcast;
+        public static string GetRaw(string k) { lock (gate) return state.TryGetValue(k, out var v) ? v : null; }
+        /// <summary>שמירה מהאייפון (בלוטוס) — כמו POST /api/board/...; null = גוף לא תקין.</summary>
+        public static bool? ApplyRemote(string key, string raw)
+        {
+            if (Array.IndexOf(Keys, key) < 0) return null;
+            try { if (!(Json().DeserializeObject(raw) is Dictionary<string, object>)) return null; } catch { return null; }
+            return Apply(key, raw, false);
+        }
         static string CloudJson() => $"{{\"online\":{(cloudOnline ? "true" : "false")},\"lastSync\":{cloudLastSync},\"error\":{Str(cloudError)}}}";
 
         // ---------------- HTTP ----------------

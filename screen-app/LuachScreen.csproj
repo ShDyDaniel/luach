@@ -11,7 +11,7 @@
     <RootNamespace>LuachScreen</RootNamespace>
     <ApplicationIcon>luach.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>2.3.1</Version>
+    <Version>2.4.0</Version>
     <Product>לוח הקומה</Product>
     <Description>לוח הקומה</Description>
     <Company>לוח הקומה</Company>
@@ -28,6 +28,8 @@
     <Reference Include="Microsoft.CSharp" />
     <Reference Include="System.Security" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4258.31" />
+    <!-- בלוטוס (Windows.Devices.Bluetooth) — רק הגדרות, כלום לא נארז -->
+    <PackageReference Include="Microsoft.Windows.SDK.Contracts" Version="10.0.19041.1" />
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
   </ItemGroup>
   <!-- נארז בתוך ה-EXE -->

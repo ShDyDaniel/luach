@@ -6,6 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0b0c10">
 <title>שליטה במחשב</title>
+<script src="ble.js"></script>
 <link rel="icon" href="apple-touch-icon.png">
 <style>
   :root{--bg:#0b0c10;--card:#17181f;--card2:#20222b;--line:#2c2e38;--text:#f2f3f7;--muted:#9a9cab;--accent:#0a84ff;--green:#30d158;--red:#ff453a;--amber:#ffb340;}
@@ -50,6 +51,7 @@
     <button class="primary" style="width:100%;margin-top:10px;">כניסה</button>
   </form>
   <div id="msg" class="bad"></div>
+  <button id="bleLogin" class="hidden" style="width:100%;margin-top:6px;">🔵 כניסה דרך בלוטוס</button>
   <div class="muted" id="routeNote" style="margin-top:6px;"></div>
 </div>
 
@@ -64,6 +66,8 @@
       <button id="reload" title="רענון הלוח">↻</button>
     </div>
     <div class="muted" style="margin-top:8px;">"שחרר" מסתיר את הלוח כדי לעבוד במחשב (חוזר לבד אחרי 30 דקות). העכבר והמקלדת עובדים תמיד — גם כשהלוח משוחרר או סגור. "החזר את הלוח" פותח אותו גם אם נסגר.</div>
+    <div class="row hidden" id="bleRow" style="margin-top:10px;"><button id="bleBtn" class="grow">🔵 חיבור בבלוטוס</button></div>
+    <div class="muted hidden" id="bleHint" style="margin-top:8px;">🔵 לשליטה בבלוטוס (בלי אינטרנט ובלי רשת): לפתוח את הדף הזה באפליקציה <b>Bluefy</b> מה-App Store.</div>
     <div class="warn hidden" id="keyWarn" style="margin-top:8px;">⚠ כדי לשלוט דרך האינטרנט, צריך פעם אחת להקליד את הסיסמה במחשב עצמו (Ctrl+Shift+Q), או להיכנס לדף הזה פעם אחת דרך הנקודה החמה של המחשב.</div>
   </div>
 
@@ -135,7 +139,7 @@
       return fetch("/api/remote/"+path,{method:body?"POST":"GET",headers:{"Content-Type":"application/json","X-Luach-Token":token},body:body?JSON.stringify(body):undefined})
         .then(function(r){if(r.status===401&&path!=="login"){logout();throw new Error("login");}return r.json().then(function(j){j._status=r.status;return j;});});
     }
-    return {interval:33,
+    return {interval:33,local:true,
       hasLogin:function(){return !!token;},
       login:function(pw){return api("login",{password:pw}).then(function(j){if(j.token){token=j.token;store("luach_remote_token",token);return "ok";}return j._status===429?"wait":"bad";});},
       logout:function(){token="";store("luach_remote_token",null);},
@@ -169,11 +173,12 @@
       login:function(pw){
         return pbkdf2(pw,PW_SALT).then(function(h){
           if(hex(h)!==PW_HASH)return "bad";
-          return pbkdf2(pw,KEY_SALT).then(function(k){var kh=hex(k);store("luach_remote_key",kh);return useKey(kh).then(ready).then(function(){return "ok";});});
+          return pbkdf2(pw,KEY_SALT).then(function(k){var kh=hex(k);store("luach_remote_key",kh);return useKey(kh).then(function(){ready().catch(function(){});return "ok";});});
         });
       },
       logout:function(){keyHex="";hmac=null;store("luach_remote_key",null);},
       send:function(cmds){
+        if(!db)return Promise.reject(new Error("offline"));
         var seq=Math.max(lastSeq+1,Math.floor(Date.now()+offset));lastSeq=seq;
         return crypto.subtle.sign("HMAC",hmac,new TextEncoder().encode(seq+"\n"+cmds.join("\n"))).then(function(sig){
           return db.ref("board/remote/q").push({seq:seq,cmds:cmds,sig:hex(sig)});
@@ -188,6 +193,48 @@
     return self;
   }
 
+  // ======================= בלוטוס (Bluefy) =======================
+  // מחובר ישירות למחשב — בלי אינטרנט ובלי רשת. מוצפן במפתח שנגזר מהסיסמה.
+  var cloudT=null,bleS=null,bleState=null;
+  function BleRoute(sess){
+    var state=null,waitQ=null;
+    sess.onText=function(t){if(t[0]==="S"){try{state=JSON.parse(t.slice(1));}catch(e){}if(waitQ){waitQ();waitQ=null;}}};
+    return {interval:50,ble:true,hasLogin:function(){return true;},logout:function(){},
+      send:function(cmds){return sess.send("C\n"+cmds.join("\n")).then(function(){return {ok:true};});},
+      screen:function(a){return this.send(["S "+a+" 30"]);},
+      status:function(){
+        if(!sess.ready)return Promise.resolve({offline:true,bleLost:true});
+        return new Promise(function(res){waitQ=res;sess.send("Q").catch(function(){});setTimeout(res,2500);}).then(function(){
+          var s=state||{};return {present:s.present,locked:s.locked,remainMs:s.remainMs,app:s.app,key:true,cursorHidden:s.cursorHidden};});
+      }};
+  }
+  function bleUi(){
+    var b=$("bleBtn"),on=!!bleS;
+    b.textContent=!on?"🔵 חיבור בבלוטוס":bleState==="connected"?"🔵 מחובר בבלוטוס ✓ · ניתוק":"🔵 מתחבר מחדש בבלוטוס…";
+    b.classList.toggle("on",on&&bleState==="connected");
+    $("route").textContent=on?"בלוטוס":(T&&T.local?"רשת מקומית":"דרך האינטרנט");
+  }
+  function bleConnect(){
+    var keyHex=load("luach_remote_key");
+    function go(kh){
+      $("netMsg").textContent="מחפש את המחשב…";
+      return LuachBle.connect({keyHex:kh,
+        askPassword:function(){var pw=prompt("בפעם הראשונה צריך להקליד את סיסמת הלוח כדי לחבר את המחשב:");return pw;},
+        onState:function(s){bleState=s;if(s==="closed"&&bleS){bleS=null;T=cloudT;}bleUi();refresh();},
+        onMessage:function(t){if(bleS&&bleS.onText)bleS.onText(t);}
+      }).then(function(sess){bleS=sess;if(!cloudT)cloudT=T;T=BleRoute(sess);bleState="connected";bleUi();$("netMsg").textContent="";start();refresh();})
+        .catch(function(e){var t=LuachBle.errText(e);$("netMsg").textContent=t?"⚠ "+t:"";$("msg").textContent=t;if(e&&e.code==="bad"){store("luach_remote_key",null);}});
+    }
+    if(keyHex)return go(keyHex);
+    var pw=$("pw").value;if(!pw){$("msg").className="bad";$("msg").textContent="קודם להקליד את הסיסמה";return;}
+    $("msg").className="muted";$("msg").textContent="בודק…";
+    /* requestDevice צריך לחיצה — Bluefy מאפשר גם אחרי הבדיקה */
+    LuachBle.keyFromPassword(pw).then(function(kh){if(!kh){$("msg").className="bad";$("msg").textContent="סיסמה שגויה";return;}
+      store("luach_remote_key",kh);$("pw").value="";$("msg").textContent="";if(cloudT||(T&&!T.local)){cloudT=cloudT||T;}go(kh);});
+  }
+  $("bleBtn").addEventListener("click",function(){if(bleS){bleS.close();bleS=null;T=cloudT;bleUi();refresh();}else bleConnect();});
+  $("bleLogin").addEventListener("click",bleConnect);
+
   // ======================= כניסה =======================
   $("loginForm").addEventListener("submit",function(e){e.preventDefault();$("msg").className="muted";$("msg").textContent="בודק…";
     T.login($("pw").value).then(function(r){
@@ -195,7 +242,8 @@
       else{$("msg").className="bad";$("msg").textContent=r==="wait"?"יותר מדי ניסיונות. נסה שוב בעוד חצי דקה.":"סיסמה שגויה";}
     }).catch(function(){$("msg").className="bad";$("msg").textContent="אין חיבור";});
   });
-  function logout(){if(T)T.logout();show("login");}
+  function logout(){if(bleS){bleS.close();bleS=null;T=cloudT||T;}if(T)T.logout();store("luach_remote_key",null);show("login");
+    if(T&&!T.local&&window.LuachBle&&LuachBle.supported())$("bleLogin").classList.remove("hidden");}
   $("logout").addEventListener("click",logout);
 
   // ======================= שליחת פקודות =======================
@@ -274,7 +322,8 @@
   function fmtMin(ms){return Math.max(1,Math.ceil((ms||0)/60000))+" דק׳";}
   function refresh(){if(!T)return;T.status().then(function(s){
     var el=$("status");
-    if(s.offline){el.textContent="המחשב לא מחובר לאינטרנט כרגע";el.className="warn";}
+    if(s.bleLost){el.textContent="הבלוטוס התנתק — מתחבר מחדש…";el.className="warn";}
+    else if(s.offline){el.textContent="המחשב לא מחובר לאינטרנט כרגע";el.className="warn";}
     else if(!s.present){el.textContent="הלוח סגור (העכבר והמקלדת עובדים)";el.className="warn";}
     else if(s.locked){el.textContent="🔒 נעול (מוצג על כל המסך)";el.className="ok";}
     else{el.textContent="🔓 משוחרר · חוזר בעוד "+fmtMin(s.remainMs);el.className="warn";}
@@ -310,7 +359,8 @@
   $("reload").addEventListener("click",function(){T.screen("reload");});
 
   var started=false;
-  function start(){show("app");if(started)return;started=true;setInterval(flush,T.interval);refresh();setInterval(refresh,3000);
+  function start(){show("app");if(started)return;started=true;(function loop(){flush();setTimeout(loop,T?T.interval:100);})();refresh();setInterval(refresh,3000);
+    if(!(T&&T.local)){if(window.LuachBle&&LuachBle.supported())$("bleRow").classList.remove("hidden");else if(/iPhone|iPad/.test(navigator.userAgent))$("bleHint").classList.remove("hidden");}
     if(location.hash==="#update"){var c=$("updCard");c.classList.add("hl");setTimeout(function(){c.scrollIntoView({behavior:"smooth",block:"center"});},300);}}
 
   // ======================= בחירת מסלול =======================
@@ -318,7 +368,9 @@
     if(!window.crypto||!crypto.subtle){show("login");$("msg").textContent="הדפדפן לא תומך בשליטה דרך האינטרנט.";return;}
     T=CloudRoute();$("route").textContent="דרך האינטרנט";
     $("routeNote").textContent="דרך האינטרנט. גם בלי אינטרנט: לחבר את הטלפון לנקודה החמה של המחשב ולפתוח את הכתובת שמוצגת בו (Ctrl+Shift+Q).";
-    T.init().then(function(){if(T.hasLogin())start();else show("login");}).catch(function(){show("login");$("msg").textContent="אין חיבור לאינטרנט";});
+    var cr=T;T.init().catch(function(){if(cr.hasLogin())return crypto.subtle.importKey("raw",unhex(load("luach_remote_key")),{name:"HMAC",hash:"SHA-256"},false,["sign"]);}).then(function(){if(T.hasLogin())start();else show("login");})
+      .catch(function(){show("login");});
+    if(!cr.hasLogin()&&window.LuachBle&&LuachBle.supported())$("bleLogin").classList.remove("hidden");
   }
   fetch("/api/info",{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json();})
     .then(function(i){

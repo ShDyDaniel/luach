@@ -1,5 +1,5 @@
 {
- "version": "luach-v51",
+ "version": "luach-v52",
  "files": [
   "index.html",
   "hayomyom.js",
@@ -15,6 +15,7 @@
   "dates.html",
   "backgrounds.html",
   "remote.html",
+  "ble.js",
   "photos/rebbe-1.jpg",
   "photos/rebbe-2.jpg",
   "photos/rebbe-3.jpg",
