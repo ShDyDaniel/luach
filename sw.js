@@ -1,6 +1,6 @@
 /* לוח הקומה — Service Worker: מאפשר ללוח לעבוד גם בלי אינטרנט (תצוגה, תאריכים, זמנים, היום יום).
    השעון/התאריך/הזמנים/היום יום מחושבים במכשיר, וכל נתוני היום-יום נמצאים ב-hayomyom.js — הכל נשמר במטמון. */
-var CACHE = "luach-v53";
+var CACHE = "luach-v54";
 var CORE = [
   "./",
   "index.html",
@@ -33,7 +33,7 @@ self.addEventListener("fetch", function(e){
   // אל תיגע בתעבורת Firebase בזמן אמת — תמיד רשת ישירה
   if(url.hostname.indexOf("firebaseio.com") >= 0) return;
   // שרת מקומי (מחשב המסך): נתונים חיים — תמיד ישר לשרת
-  if(url.pathname.indexOf("/api/") === 0) return;
+  if(url.pathname.indexOf("/api/") === 0 || url.pathname.indexOf("/media/") === 0) return;
   // וידאו: ישר לרשת, בלי SW. וידאו נטען בבקשות טווח (Range/206) — SW ששומר/מגיש אותו
   // שובר את ההזרמה והדילוג (מתנגן כמה שניות ואז מסך שחור ונתקע). גם בקשת-טווח מפורשת עוקפת.
   if(req.headers.get("range") || url.pathname.indexOf("/video/") >= 0 || /\.(mp4|webm|mov|m4v|ogg)(\?|$)/i.test(url.pathname)) return;

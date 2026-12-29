@@ -253,6 +253,7 @@ namespace LuachScreen
                     var r = dlg.ShowDialog(this);
                     if (r == DialogResult.Yes) Unlock(UnlockTime);
                     else if (r == DialogResult.Abort) ExitWithPassword();
+                    else if (r == DialogResult.Retry) using (var w = new WifiForm()) w.ShowDialog(this);
                 }
             }
             finally
@@ -324,7 +325,7 @@ namespace LuachScreen
             RightToLeftLayout = true;
             BackColor = Color.FromArgb(28, 28, 34);
             ForeColor = Color.White;
-            ClientSize = new Size(500, 300);
+            ClientSize = new Size(500, 352);
             Font = new Font("Segoe UI", 12f);
 
             var title = new Label { Text = "🔒 הלוח נעול — הקלד סיסמה", Font = new Font("Segoe UI", 15f, FontStyle.Bold), AutoSize = false, Width = 460, Height = 36, Left = 20, Top = 18, TextAlign = ContentAlignment.MiddleCenter };
@@ -333,22 +334,24 @@ namespace LuachScreen
             var unlock = new Button { Text = "שחרור לשימוש במחשב (30 דק׳)", Width = 210, Height = 44, Left = 270, Top = 150, BackColor = Color.FromArgb(10, 132, 255), FlatStyle = FlatStyle.Flat };
             var quit = new Button { Text = "סגירת התוכנה", Width = 140, Height = 44, Left = 118, Top = 150, BackColor = Color.FromArgb(70, 70, 80), FlatStyle = FlatStyle.Flat };
             var cancel = new Button { Text = "ביטול", Width = 86, Height = 44, Left = 20, Top = 150, BackColor = Color.FromArgb(50, 50, 58), FlatStyle = FlatStyle.Flat, DialogResult = DialogResult.Cancel };
-            foreach (var b in new[] { unlock, quit, cancel }) b.FlatAppearance.BorderSize = 0;
+            var wifi = new Button { Text = "📶 רשת לאייפון (בלי אינטרנט)", Width = 460, Height = 44, Left = 20, Top = 206, BackColor = Color.FromArgb(50, 50, 58), FlatStyle = FlatStyle.Flat };
+            foreach (var b in new[] { unlock, quit, cancel, wifi }) b.FlatAppearance.BorderSize = 0;
 
             // הכתובת לאייפון (לנקודה החמה / רשת מקומית)
             var addr = LocalServer.LanAddresses().FirstOrDefault();
             var info = new Label
             {
                 Text = "Ctrl+Shift+L — חזרה ללוח לפני שנגמר הזמן" + (addr != null ? $"\nניהול מהאייפון:  http://{addr}:{Program.Port}/#manage" : ""),
-                ForeColor = Color.FromArgb(150, 150, 160), AutoSize = false, Width = 460, Height = 64, Left = 20, Top = 212,
+                ForeColor = Color.FromArgb(150, 150, 160), AutoSize = false, Width = 460, Height = 64, Left = 20, Top = 264,
                 TextAlign = ContentAlignment.MiddleCenter, Font = new Font("Segoe UI", 10.5f)
             };
 
             unlock.Click += (s, e) => Try(DialogResult.Yes);
             quit.Click += (s, e) => Try(DialogResult.Abort);
+            wifi.Click += (s, e) => Try(DialogResult.Retry);
             AcceptButton = unlock;
             CancelButton = cancel;
-            Controls.AddRange(new Control[] { title, box, msg, unlock, quit, cancel, info });
+            Controls.AddRange(new Control[] { title, box, msg, unlock, quit, cancel, wifi, info });
             Shown += (s, e) => { Activate(); box.Focus(); };
         }
 

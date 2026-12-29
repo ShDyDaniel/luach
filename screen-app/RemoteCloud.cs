@@ -73,6 +73,7 @@ namespace LuachScreen
     static class RemoteCloud
     {
         static long lastSeq;
+        static string lastError;
         static bool started;
         static JavaScriptSerializer Json() => new JavaScriptSerializer { MaxJsonLength = 8 * 1024 * 1024 };
 
@@ -91,7 +92,7 @@ namespace LuachScreen
                 {
                     if (RemoteKey.Has && !string.IsNullOrEmpty(Site.DatabaseUrl)) Listen();
                 }
-                catch (Exception ex) { Program.Log("remote cloud: " + ex.Message); }
+                catch (Exception ex) { if (ex.Message != lastError) Program.Log("remote cloud: " + (lastError = ex.Message)); } // בלי אינטרנט: פעם אחת, לא כל 5 שניות
                 Thread.Sleep(5000);
             }
         }

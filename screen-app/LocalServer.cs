@@ -31,7 +31,7 @@ namespace LuachScreen
         static readonly HashSet<string> dirty = new HashSet<string>();
         static readonly List<Sse> clients = new List<Sse>();
         static bool cloudOnline; static long cloudLastSync; static string cloudError = "";
-        static Timer saveTimer, syncTimer, pingTimer;
+        static Timer saveTimer, syncTimer, pingTimer, mediaTimer;
         static int syncing;
         static string StateFile => Path.Combine(Program.DataDir, "state.json");
         public static bool Listening { get; private set; }
@@ -74,6 +74,7 @@ namespace LuachScreen
             running = true;
             new Thread(AcceptLoop) { IsBackground = true, Name = "http" }.Start();
             syncTimer = new Timer(_ => SyncOnce(), null, 1000, SyncMs);
+            mediaTimer = new Timer(_ => MediaStore.Clean(GetRaw("media"), GetRaw("config")), null, 10 * 60000, 3600000);
             pingTimer = new Timer(_ => { foreach (var c in Snapshot()) c.Send(": ping\n\n"); }, null, 15000, 15000);
             Site.StartUpdater();
         }
@@ -212,6 +213,7 @@ namespace LuachScreen
                 return null;
             }
             public string Text => Utf8.GetString(Body);
+            public byte[] Rest; public long StreamLength; // העלאת סרטון: הגוף נקרא ישר לדיסק, לא לזיכרון
         }
 
         static void HandleClient(TcpClient c)
@@ -257,6 +259,13 @@ namespace LuachScreen
             {
                 var ci = l.IndexOf(':');
                 if (ci > 0) req.Headers[l.Substring(0, ci).Trim()] = l.Substring(ci + 1).Trim();
+            }
+            if (req.Method == "POST" && req.Path == "/api/media/upload")
+            {
+                req.Headers.TryGetValue("Content-Length", out var sl);
+                long.TryParse(sl, out req.StreamLength);
+                req.Rest = all.Skip(end + 4).ToArray();
+                return req;
             }
             if (req.Headers.TryGetValue("Content-Length", out var cl) && int.TryParse(cl, out var len) && len > 0)
             {
@@ -320,7 +329,7 @@ namespace LuachScreen
 
         /// <summary>גרסת התוכנה, הגרסה האחרונה באתר ומצב עדכון — לדף הניהול ולדף השליטה.</summary>
         public static string AppJson() =>
-            $"{{\"version\":{Str(AppUpdate.Current)},\"latest\":{Str(AppUpdate.Latest)},\"update\":{(AppUpdate.UpdateAvailable ? "true" : "false")},\"status\":{Str(AppUpdate.Status)},\"installed\":{(Program.IsInstalledCopy ? "true" : "false")},\"site\":{Site.Version},\"remoteKey\":{(RemoteKey.Has ? "true" : "false")}}}";
+            $"{{\"version\":{Str(AppUpdate.Current)},\"latest\":{Str(AppUpdate.Latest)},\"update\":{(AppUpdate.UpdateAvailable ? "true" : "false")},\"status\":{Str(AppUpdate.Status)},\"installed\":{(Program.IsInstalledCopy ? "true" : "false")},\"site\":{Site.Version},\"remoteKey\":{(RemoteKey.Has ? "true" : "false")},\"wifi\":{Str(WifiAp.Status)},\"ble\":{Str(BleServer.Status)}}}";
 
         static bool IsLoopback(IPAddress a) => IPAddress.IsLoopback(a) || (a.IsIPv4MappedToIPv6 && IPAddress.IsLoopback(a.MapToIPv4()));
 
@@ -360,6 +369,25 @@ namespace LuachScreen
                 JsonOut(s, 200, "{\"ok\":true}");
                 return false;
             }
+            if (p == "/api/media/upload" && r.Method == "POST")
+            {
+                // כותרת מיוחדת: אתר זר לא יכול לשלוח אותה לכאן דרך הדפדפן
+                if (!r.Headers.ContainsKey("X-Luach")) { JsonOut(s, 403, "{}"); return false; }
+                try
+                {
+                    int at = 0;
+                    var name = MediaStore.Save(r.Q("name"), r.StreamLength, buf =>
+                    {
+                        if (at >= r.Rest.Length) return s.Read(buf, 0, buf.Length);
+                        int n = Math.Min(buf.Length, r.Rest.Length - at);
+                        Buffer.BlockCopy(r.Rest, at, buf, 0, n); at += n; return n;
+                    });
+                    JsonOut(s, 200, $"{{\"url\":\"/media/{name}\",\"hevc\":{(MediaStore.IsHevc(name) ? "true" : "false")}}}");
+                }
+                catch (MediaException ex) { JsonOut(s, 400, $"{{\"error\":{Str(ex.Message)}}}"); }
+                return false;
+            }
+            if (p.StartsWith("/media/") && (r.Method == "GET" || r.Method == "HEAD")) { ServeMedia(r, s); return false; }
             if (p == "/api/site/refresh" && r.Method == "POST")
             {
                 // "רענון המסך" מדף הניהול: מוריד מהאתר את קבצי הלוח העדכניים (אם יש), והדף נטען מחדש
@@ -396,6 +424,39 @@ namespace LuachScreen
             [".json"] = "application/json; charset=utf-8", [".webmanifest"] = "application/manifest+json", [".png"] = "image/png",
             [".jpg"] = "image/jpeg", [".jpeg"] = "image/jpeg", [".svg"] = "image/svg+xml", [".ico"] = "image/x-icon",
         };
+
+        static void ServeMedia(Req r, NetworkStream s)
+        {
+            var name = r.Path.Substring("/media/".Length);
+            var file = MediaStore.Find(name);
+            if (file == null) { JsonOut(s, 404, "{}"); return; }
+            using (var f = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1 << 16))
+            {
+                long len = f.Length, from = 0, to = len - 1;
+                bool part = r.Headers.TryGetValue("Range", out var rh);
+                if (part)
+                {
+                    var rg = MediaStore.ParseRange(rh, len);
+                    if (rg == null) { Write(s, 416, "text/plain", new byte[0], $"Content-Range: bytes */{len}\r\n"); return; }
+                    from = rg.Value.from; to = rg.Value.to;
+                }
+                var h = $"HTTP/1.1 {(part ? "206 Partial Content" : "200 OK")}\r\nContent-Type: {MediaStore.TypeOf(name)}\r\nContent-Length: {to - from + 1}\r\nAccept-Ranges: bytes\r\n"
+                      + (part ? $"Content-Range: bytes {from}-{to}/{len}\r\n" : "") + "X-Content-Type-Options: nosniff\r\nCache-Control: private, max-age=86400\r\nConnection: close\r\n\r\n";
+                var hb = Encoding.ASCII.GetBytes(h);
+                s.Write(hb, 0, hb.Length);
+                if (r.Method == "HEAD") return;
+                f.Position = from;
+                var buf = new byte[1 << 16];
+                long left = to - from + 1;
+                while (left > 0)
+                {
+                    int n = f.Read(buf, 0, (int)Math.Min(buf.Length, left));
+                    if (n <= 0) return;
+                    s.Write(buf, 0, n);
+                    left -= n;
+                }
+            }
+        }
 
         static void ServeFile(Req r, NetworkStream s)
         {

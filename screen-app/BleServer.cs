@@ -21,7 +21,12 @@ namespace LuachScreen
         public static readonly Guid RxId = new Guid("c3f1a8e2-5b7d-4e19-9a64-2d8b0f7e1c55");
         public static readonly Guid TxId = new Guid("c3f1a8e2-5b7d-4e19-9a64-2d8b0f7e1c56");
 
-        public static string Status { get; private set; } = "off";
+        static string status = "off";
+        public static string Status
+        {
+            get => status;
+            private set { if (status != value) { status = value; Program.Log("ble: " + value); } } // רק שינויים, לא כל ניסיון
+        }
         static bool started;
 
         public static void Start()
@@ -35,7 +40,7 @@ namespace LuachScreen
                 while (true)
                 {
                     try { if (Run().GetAwaiter().GetResult()) return; }
-                    catch (Exception ex) { Status = "error: " + ex.Message; Program.Log("ble: " + ex); }
+                    catch (Exception ex) { Status = "error: " + ex.Message; }
                     Thread.Sleep(60000); // אין מתאם / בלוטוס כבוי — מנסים שוב
                 }
             }) { IsBackground = true, Name = "ble" }.Start();
@@ -51,15 +56,15 @@ namespace LuachScreen
         static IBuffer Buf(byte[] b) { var w = new DataWriter(); w.WriteBytes(b); return w.DetachBuffer(); }
         static byte[] Bytes(IBuffer buf) { var b = new byte[buf.Length]; using (var r = DataReader.FromBuffer(buf)) r.ReadBytes(b); return b; }
 
-        /// <summary>true = משדר (או שאין תמיכה בכלל — לא מנסים שוב).</summary>
+        /// <summary>true = משדר. false = לא (מנסים שוב: אולי יחליפו דונגל).</summary>
         static async Task<bool> Run()
         {
             var adapter = await BluetoothAdapter.GetDefaultAsync();
             if (adapter == null) { Status = "no adapter"; return false; }
-            if (!adapter.IsLowEnergySupported || !adapter.IsPeripheralRoleSupported) { Status = "not supported"; Program.Log("ble: adapter has no peripheral role"); return true; }
+            if (!adapter.IsLowEnergySupported || !adapter.IsPeripheralRoleSupported) { Status = "not supported"; return false; }
 
             var res = await GattServiceProvider.CreateAsync(ServiceId);
-            if (res.Error != BluetoothError.Success) { Status = "error: " + res.Error; Program.Log("ble: create " + res.Error); return false; }
+            if (res.Error != BluetoothError.Success) { Status = "error: " + res.Error; return false; }
             provider = res.ServiceProvider;
 
             var hello = await Char(HelloId, GattCharacteristicProperties.Read);
@@ -104,10 +109,9 @@ namespace LuachScreen
                 }
             };
 
-            provider.AdvertisementStatusChanged += (s, a) => { Status = a.Status.ToString(); Program.Log("ble: " + a.Status + (a.Error != BluetoothError.Success ? " " + a.Error : "")); };
+            provider.AdvertisementStatusChanged += (s, a) => { Status = a.Status + (a.Error != BluetoothError.Success ? " " + a.Error : ""); };
             provider.StartAdvertising(new GattServiceProviderAdvertisingParameters { IsConnectable = true, IsDiscoverable = true });
             Status = "advertising";
-            Program.Log("ble: advertising");
             return true;
         }
 
