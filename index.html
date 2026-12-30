@@ -526,6 +526,8 @@
           <div class="chips" id="mediaModeChips"><button data-mm="off">כבוי</button><button data-mm="single">בודד</button><button data-mm="rotate">גלריה מתחלפת</button></div>
           <div class="c-row"><span class="lbl">משך כל תמונה<small>בסבב בלבד · כמה תמונות יחד נשארות יותר זמן</small></span><span class="val"><b id="mediaDwellVal">8</b> ש׳</span></div>
           <div class="chips" id="mediaDwellChips"><button data-dw="5">5 ש׳</button><button data-dw="8">8 ש׳</button><button data-dw="12">12 ש׳</button><button data-dw="20">20 ש׳</button></div>
+          <div class="c-row"><span class="lbl">הלוח בין סבב לסבב<small>אחרי שכל התמונות הוצגו פעם אחת, השעון והלוח חוזרים לזמן הזה</small></span></div>
+          <div class="chips" id="mediaRestChips"><button data-mr="30">30 ש׳</button><button data-mr="60">דקה</button><button data-mr="120">2 דק׳</button><button data-mr="300">5 דק׳</button><button data-mr="0">רק גלריה</button></div>
           <div class="addwrap"><label class="c-btn" for="mediaFile" style="cursor:pointer;text-align:center;display:block">⬆️ העלאה מהגלריה (תמונות / סרטונים)</label><input id="mediaFile" type="file" accept="image/*,video/*" multiple hidden></div>
           <div id="mediaProgress" style="font-size:13px;opacity:.85;padding:4px 2px 0" hidden></div>
           <div id="adminMedia"></div>
@@ -682,7 +684,7 @@ var MEDIA_UPLOAD = { cloud: "bzj0zmgh", preset: "luach-board" };
 <script>
 (function(){
   "use strict";
-  var DEFAULTS={passcode:"770",phoneDepositTime:"15:15",phoneDepositEnabled:true,phoneEveningEnabled:true,lightsOutDefault:"22:00",lightsOutOverride:"",lightsOutOverrideDate:"",lightsOutExtMin:0,fsReq:0,reloadReq:0,alertStyle:"minimal",lightsOutEnabled:true,ksShow:true,ksOffsetMin:0,shabbatMode:true,nightDim:true,displayTheme:"night",themeRotate:0,brightness:100,hyyMode:"rotate",roomsOn:true,room1:"",room2:"",room3:"",dayInfoEnd:true,dayInfoEndAt:"21:00",screenOffEnabled:true,screenOffStart:"01:00",screenOffEnd:"06:00",mediaMode:"off",mediaDwell:8,mediaVideoSecs:60,dailyVidEnabled:false,dailyVidOffsetMin:30,dailyVidUrl:"",dailyVidName:"",displayOff:false,rebbeMode:"off",clockShiftX:0,clockShiftY:0,bcOn:false,bcUrl:"",bcType:"",wakeTs:0,lockEnabled:true,lockNoon:"15:20",lockMorning:"09:55",richMode:false,richStyle:"split"};
+  var DEFAULTS={passcode:"770",phoneDepositTime:"15:15",phoneDepositEnabled:true,phoneEveningEnabled:true,lightsOutDefault:"22:00",lightsOutOverride:"",lightsOutOverrideDate:"",lightsOutExtMin:0,fsReq:0,reloadReq:0,alertStyle:"minimal",lightsOutEnabled:true,ksShow:true,ksOffsetMin:0,shabbatMode:true,nightDim:true,displayTheme:"night",themeRotate:0,brightness:100,hyyMode:"rotate",roomsOn:true,room1:"",room2:"",room3:"",dayInfoEnd:true,dayInfoEndAt:"21:00",screenOffEnabled:true,screenOffStart:"01:00",screenOffEnd:"06:00",mediaMode:"off",mediaDwell:8,mediaRest:60,mediaVideoSecs:60,dailyVidEnabled:false,dailyVidOffsetMin:30,dailyVidUrl:"",dailyVidName:"",displayOff:false,rebbeMode:"off",clockShiftX:0,clockShiftY:0,bcOn:false,bcUrl:"",bcType:"",wakeTs:0,lockEnabled:true,lockNoon:"15:20",lockMorning:"09:55",richMode:false,richStyle:"split"};
   var THEMES=[{k:"night",n:"לילה כחול",bg:"linear-gradient(135deg,#17244d,#0a0f1e)",fg:"#e7c072"},{k:"apple",n:"אפל בהיר",bg:"#eceef3",fg:"#0a84ff"},{k:"sunrise",n:"זריחה",bg:"linear-gradient(135deg,#ff9a5a,#ff6a88)",fg:"#fff"},{k:"emerald",n:"אזמרגד",bg:"linear-gradient(160deg,#134a37,#0a2a20)",fg:"#dcbd6c"},{k:"gold",n:"זהב",bg:"radial-gradient(circle at 50% 0%,#17120a,#0a0806)",fg:"#d4af37"},{k:"contrast",n:"ניגודיות",bg:"#000",fg:"#ffe100"},{k:"glass",n:"זכוכית",bg:"linear-gradient(135deg,#7a50ff,#00c8ff)",fg:"#fff"},{k:"neon",n:"ניאון",bg:"radial-gradient(circle,#13131f,#05050a)",fg:"#2ee6ff"},{k:"royal",n:"כחול חב״ד",bg:"linear-gradient(160deg,#14408f,#0d2a63)",fg:"#ecc978"},{k:"blueprint",n:"שרטוט",bg:"#0a2744",fg:"#7fd0ff"},{k:"parchment",n:"קלף",bg:"linear-gradient(135deg,#f6ecd2,#ecdcb8)",fg:"#7d2436"},{k:"minimal",n:"מינימל",bg:"#050505",fg:"#f5a623"},{k:"wine",n:"בורדו",bg:"linear-gradient(160deg,#3a0e1a,#150406)",fg:"#e7c072"},{k:"ocean",n:"ים",bg:"linear-gradient(160deg,#07323a,#041a20)",fg:"#4fe0d0"},{k:"purple",n:"סגול מלכותי",bg:"radial-gradient(circle at 50% 0%,#241041,#120726)",fg:"#c3a6ff"},{k:"charcoal",n:"פחם",bg:"radial-gradient(130% 100% at 50% -10%,#20242b,#0e1013)",fg:"#6aa0ff"},{k:"cream",n:"קרם",bg:"#f3ecdd",fg:"#915e2a"},{k:"bronze",n:"ברונזה",bg:"radial-gradient(circle at 50% 0%,#241a10,#120c06)",fg:"#cf9a4e"},{k:"starry",n:"שמי כוכבים",bg:"radial-gradient(130% 100% at 50% -10%,#15244c,#05070f)",fg:"#e7c072"},{k:"aurora",n:"זוהר הקוטב",bg:"linear-gradient(120deg,#0b3b3a,#12507a,#2a2f6a)",fg:"#7ff0d4"},{k:"dots",n:"נקודות",bg:"linear-gradient(160deg,#1b2231,#0b0f18)",fg:"#6aa0ff"},{k:"mesh",n:"רשת צבעונית",bg:"radial-gradient(45% 45% at 18% 20%,#5e5ce6,transparent 70%),radial-gradient(50% 50% at 82% 82%,#ff6ea8,#0a0e1a)",fg:"#cdd6ff"},{k:"waves",n:"גלים",bg:"linear-gradient(180deg,#07323a,#041a24)",fg:"#4fe0d0"},{k:"ember",n:"גחלים",bg:"radial-gradient(70% 55% at 50% 38%,#3a241a,#0b0806)",fg:"#e8a24e"}];
   var PHONE_LEAD_MIN=10,LO_INFO_FROM_H=21,LO_LEAD_MIN=15,GOODNIGHT_MIN=20,LAT=32.0807,LON=34.8338,DIM_END_H=6.5;
   var config=Object.assign({},DEFAULTS),messages=[],store=null;
@@ -1091,7 +1093,9 @@ var MEDIA_UPLOAD = { cloud: "bzj0zmgh", preset: "luach-board" };
   var mediaIdx=0,mediaTimer=null,mediaActive=false,mediaCurKey="",mediaSeq=0;
   function saveMedia(){mediaU=nowSync();saveCache();renderAdminMedia();if(store&&store.saveMedia){var snap={u:mediaU,list:mediaList.slice()};writeChain=writeChain.then(function(){return store.saveMedia(snap);}).catch(function(){});}}
   function mediaEligible(now){var onShab=config.shabbatMode&&isShabbat(now);return config.mediaMode&&config.mediaMode!=="off"&&mediaList.length>0&&!onShab&&!screenOffNow(now);}
-  function mediaStateKey(){return config.mediaMode+"|"+(config.mediaDwell||8)+"|"+mediaList.map(function(m){return m.id;}).join(",");}
+  /* כמה זמן הלוח מוצג בין סבב לסבב של הגלריה. 0 = גלריה בלי הפסקה */
+  function mediaRestSecs(){var r=config.mediaRest;return r==null?60:Math.max(0,+r||0);}
+  function mediaStateKey(){return config.mediaMode+"|"+(config.mediaDwell||8)+"|"+mediaRestSecs()+"|"+mediaList.map(function(m){return m.id;}).join(",");}
   function clearMediaTimer(){if(mediaTimer){clearTimeout(mediaTimer);mediaTimer=null;}}
   /* עוצר ומנתק כל וידאו בבמה לפני ניקוי — מונע "שמע יתום" שממשיך לנגן ברקע אחרי מעבר לפריט הבא */
   function stopStageVideos(){var st=$("mediaStage");if(!st)return;var vs=st.getElementsByTagName("video");for(var i=vs.length-1;i>=0;i--){try{vs[i].pause();vs[i].muted=true;vs[i].removeAttribute("src");vs[i].load();}catch(e){}}}
@@ -1104,10 +1108,13 @@ var MEDIA_UPLOAD = { cloud: "bzj0zmgh", preset: "luach-board" };
     if(soft&&ms&&ms.classList.contains("on")&&!noMotion()){var a=ms.animate([{opacity:1},{opacity:0}],{duration:900,easing:"ease-in-out",fill:"forwards"});a.onfinish=function(){done();a.cancel();};}
     else done();
   }
-  function startMedia(){var ms=$("mediaShow");if(!ms)return;ms.getAnimations&&ms.getAnimations().forEach(function(a){a.cancel();});mediaActive=true;mediaPlan=buildMediaPlan();mediaIdx=0;galTurn=0;showMediaItem();}
+  function startMedia(){var ms=$("mediaShow");if(!ms)return;ms.getAnimations&&ms.getAnimations().forEach(function(a){a.cancel();});mediaActive=true;mediaPlan=buildMediaPlan();mediaIdx=0;showMediaItem();}
   /* חושפים את השכבה רק כשהפריט הראשון מוכן — הלוח נשאר עד אז, בלי מסך שחור */
   function revealMedia(gal){var ms=$("mediaShow"),was=ms.classList.contains("on");ms.classList.add("on");ms.classList.toggle("gal-on",!!gal);if(!was&&!noMotion())ms.animate([{opacity:0},{opacity:1}],{duration:1100,easing:"ease-in-out"});return was;}
-  function mediaAdvance(){if(!mediaPlan.length){stopMedia();return;}mediaIdx=(mediaIdx+1)%mediaPlan.length;galTurn++;showMediaItem();}
+  var restUntil=0,restKey="";
+  function mediaAdvance(){if(!mediaPlan.length){stopMedia();return;}
+    if(mediaIdx+1>=mediaPlan.length&&mediaRestSecs()){restKey=mediaStateKey();restUntil=performance.now()+mediaRestSecs()*1000;galTurn++;stopMedia(true);return;} /* סוף סבב — חוזרים ללוח */
+    mediaIdx=(mediaIdx+1)%mediaPlan.length;galTurn++;showMediaItem();}
   /* תמונות סמוכות מתקבצות ל"קיר" של עד 5; סרטון או יוטיוב מוצגים לבד על כל המסך */
   var mediaPlan=[],galTurn=0;
   function isPhoto(m){return m&&m.type!=="video"&&m.type!=="youtube";}
@@ -1160,7 +1167,7 @@ var MEDIA_UPLOAD = { cloud: "bzj0zmgh", preset: "luach-board" };
         page.animate([{opacity:0},{opacity:1}],{duration:first?1:1300,easing:"ease-in-out"}).onfinish=drop;
         Array.prototype.forEach.call(page.querySelectorAll(".gal-ph"),function(f,i){f.animate([{opacity:0,transform:"translateY("+(5*v)+"px) scale(.93)"},{opacity:1,transform:"none"}],{duration:1150,delay:(first?250:500)+i*170,easing:"cubic-bezier(.22,.9,.24,1)",fill:"backwards"});});
       }
-      if(!single&&(mediaPlan.length>1||ims.length>2))mediaTimer=setTimeout(mediaAdvance,secs*1000);
+      if(mediaRestSecs()||(!single&&(mediaPlan.length>1||ims.length>2)))mediaTimer=setTimeout(mediaAdvance,secs*1000);
     });
   }
   function showMediaItem(){
@@ -1173,12 +1180,12 @@ var MEDIA_UPLOAD = { cloud: "bzj0zmgh", preset: "luach-board" };
     if(it.type==="video"){
       // בונים את הווידאו מחוץ לבמה ומחליפים רק כשהוא מוכן לנגן — כך הפריט הקודם נשאר על המסך
       // בזמן הטעינה ואין "מסך שחור" של כמה שניות לפני שהווידאו מתחיל.
-      var v=document.createElement("video");v.src=cldWeb(it.url);v.playsInline=true;v.setAttribute("playsinline","");v.controls=false;v.preload="auto";v.loop=single;
+      var v=document.createElement("video");v.src=cldWeb(it.url);v.playsInline=true;v.setAttribute("playsinline","");v.controls=false;v.preload="auto";v.loop=single&&!mediaRestSecs();
       if(isPreview){v.muted=true;v.setAttribute("muted","");} // רק בתצוגה מקדימה שקט — הקול יוצא רק מהטלוויזיה
       var swapped=false;
       function showV(){if(swapped||mySeq!==mediaSeq)return;swapped=true;var drop=retireStage(st),was=revealMedia(false);st.appendChild(v);if(was&&!noMotion())v.animate([{opacity:0},{opacity:1}],{duration:1000,easing:"ease-in-out"}).onfinish=drop;else drop();var p=v.play();if(p&&p.catch)p.catch(function(){v.muted=true;v.play().catch(function(){mediaTimer=setTimeout(mediaAdvance,2000);});});}
       v.oncanplay=showV;v.onloadeddata=showV;
-      v.onended=function(){if(mySeq===mediaSeq&&!single)mediaAdvance();}; // מתנגן עד הסוף ואז לפריט הבא — בלי הגבלת-זמן
+      v.onended=function(){if(mySeq===mediaSeq&&!v.loop)mediaAdvance();}; // מתנגן עד הסוף ואז לפריט הבא — בלי הגבלת-זמן
       v.onerror=function(){if(mySeq===mediaSeq)mediaTimer=setTimeout(mediaAdvance,2000);};
       setTimeout(showV,8000); // גיבוי: אם canplay לא נורה בכלל
       v.load();
@@ -1186,12 +1193,12 @@ var MEDIA_UPLOAD = { cloud: "bzj0zmgh", preset: "luach-board" };
       stopStageVideos();st.innerHTML="";revealMedia(false);
       if(it.type==="youtube"){
         var fr=document.createElement("iframe");
-        var sp="autoplay=1&mute=1&controls=0&rel=0&playsinline=1&modestbranding=1&iv_load_policy=3"+(single?("&loop=1&playlist="+encodeURIComponent(it.url)):"");
+        var sp="autoplay=1&mute=1&controls=0&rel=0&playsinline=1&modestbranding=1&iv_load_policy=3"+(single&&!mediaRestSecs()?("&loop=1&playlist="+encodeURIComponent(it.url)):"");
         fr.src="https://www.youtube-nocookie.com/embed/"+encodeURIComponent(it.url)+"?"+sp;
         fr.setAttribute("allow","autoplay; encrypted-media; picture-in-picture");fr.setAttribute("frameborder","0");fr.allowFullscreen=true;
         fr.style.cssText="position:absolute;inset:0;width:100%;height:100%;border:0";
         st.appendChild(fr);
-        if(!single){var ys=Math.max(10,config.mediaVideoSecs||60);mediaTimer=setTimeout(mediaAdvance,ys*1000);}
+        if(!single||mediaRestSecs()){var ys=Math.max(10,config.mediaVideoSecs||60);mediaTimer=setTimeout(mediaAdvance,ys*1000);}
       }
     }
   }
@@ -1223,6 +1230,7 @@ var MEDIA_UPLOAD = { cloud: "bzj0zmgh", preset: "luach-board" };
     if(urgent){if(mediaActive)stopMedia(true);return;} /* כשמתחיל טיימר אין גלריה: היא נמוגה ללוח, וחוזרת אחריו */
     if(!mediaEligible(now)){if(mediaActive)stopMedia(!screenOffNow(now));return;}
     var key=mediaStateKey();
+    if(!mediaActive&&key===restKey&&performance.now()<restUntil)return; /* תור הלוח; שינוי בגלריה או בהגדרות מתחיל אותה מיד */
     if(!mediaActive||key!==mediaCurKey){mediaCurKey=key;if(mediaActive){clearMediaTimer();}startMedia();}
     var mc=$("mediaClock");if(mc)mc.textContent=pad2(now.getHours())+":"+pad2(now.getMinutes());
     var md=$("mediaDate"),mk=elDow.textContent+"|"+elHdate.textContent;if(md&&md.dataset.k!==mk){md.dataset.k=mk;md.textContent=elDow.textContent;var ms2=document.createElement("span");ms2.textContent=elHdate.textContent;md.appendChild(ms2);}
@@ -1323,7 +1331,7 @@ var MEDIA_UPLOAD = { cloud: "bzj0zmgh", preset: "luach-board" };
     var s=$("bcStatus");if(s){if(config.bcOn&&config.bcUrl){s.textContent="🔴 משדר כעת";s.style.color="#ff453a";}else{s.textContent="⚫ כבוי";s.style.color="";}}
   }
   function updateRebbeUI(){var rm=config.rebbeMode||"off";var rc=$("rebbeChips");if(rc)Array.prototype.forEach.call(rc.children,function(b){b.classList.toggle("on",b.getAttribute("data-rm")===rm);});}
-  function updateMediaUI(){var mm=config.mediaMode||"off";var mc=$("mediaModeChips");if(mc)Array.prototype.forEach.call(mc.children,function(b){b.classList.toggle("on",b.getAttribute("data-mm")===mm);});var dv=config.mediaDwell||8;var dc=$("mediaDwellChips");if(dc)Array.prototype.forEach.call(dc.children,function(b){b.classList.toggle("on",(+b.getAttribute("data-dw"))===dv);});var dvl=$("mediaDwellVal");if(dvl)dvl.textContent=dv;}
+  function updateMediaUI(){var mm=config.mediaMode||"off";var mc=$("mediaModeChips");if(mc)Array.prototype.forEach.call(mc.children,function(b){b.classList.toggle("on",b.getAttribute("data-mm")===mm);});var dv=config.mediaDwell||8;var dc=$("mediaDwellChips");if(dc)Array.prototype.forEach.call(dc.children,function(b){b.classList.toggle("on",(+b.getAttribute("data-dw"))===dv);});var dvl=$("mediaDwellVal");if(dvl)dvl.textContent=dv;var mr=$("mediaRestChips");if(mr)Array.prototype.forEach.call(mr.children,function(b){b.classList.toggle("on",(+b.getAttribute("data-mr"))===mediaRestSecs());});}
   function renderAdminMedia(){
     var box=$("adminMedia");if(!box)return;updateMediaUI();box.innerHTML="";
     if(!mediaList.length){box.innerHTML='<div style="opacity:.6;font-size:13px;padding:8px 2px">אין מדיה עדיין — העלה תמונות או סרטונים למעלה.</div>';return;}
@@ -1554,6 +1562,7 @@ var MEDIA_UPLOAD = { cloud: "bzj0zmgh", preset: "luach-board" };
     if($("wakeBtn"))$("wakeBtn").addEventListener("click",function(){if(wakeActive()){config.wakeTs=0;saveConfig().then(function(){toast("המסך יחזור למצב לילה");});}else{config.wakeTs=nowSync()+30*60000;saveConfig().then(function(){toast("המסך דולק ל-30 דקות ✓");});}updateWakeBtn();});
     setInterval(updateWakeBtn,5000);updateWakeBtn();
     Array.prototype.forEach.call(document.querySelectorAll("#mediaModeChips [data-mm]"),function(b){b.addEventListener("click",function(){config.mediaMode=b.getAttribute("data-mm");updateMediaUI();saveConfig().then(function(){toast("מדיה: "+({off:"כבוי",single:"בודד",rotate:"גלריה מתחלפת"}[config.mediaMode]||""));});});});
+    Array.prototype.forEach.call(document.querySelectorAll("#mediaRestChips [data-mr]"),function(b){b.addEventListener("click",function(){config.mediaRest=+b.getAttribute("data-mr");updateMediaUI();saveConfig().then(function(){toast(config.mediaRest?"הלוח יחזור בין סבבים ✓":"רק גלריה ✓");});});});
     Array.prototype.forEach.call(document.querySelectorAll("#mediaDwellChips [data-dw]"),function(b){b.addEventListener("click",function(){config.mediaDwell=+b.getAttribute("data-dw");updateMediaUI();saveConfig().then(function(){toast();});});});
     $("mediaFile").addEventListener("change",function(){uploadMedia(this.files);this.value="";});
     $("dailyEnabled").addEventListener("change",function(){config.dailyVidEnabled=$("dailyEnabled").checked;saveConfig().then(function(){toast(config.dailyVidEnabled?"סרטון יומי הופעל ✓":"סרטון יומי כבוי");});});
