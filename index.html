@@ -369,6 +369,10 @@
   .chips button.ghost{color:var(--c-muted);}
   .chips button.on{background:var(--c-accent);color:#fff;border-color:transparent;box-shadow:0 5px 14px -3px color-mix(in srgb,var(--c-accent) 62%,transparent),inset 0 1px 0 rgba(255,255,255,.35);}
 
+  .vopt{display:flex;gap:8px;align-items:center;padding:0 2px 10px;padding-inline-start:67px;} .vopt .vsnd{flex:1;border:.5px solid var(--c-glass-brd);background:var(--c-fill);color:var(--c-muted);border-radius:12px;padding:9px 6px;font:600 .9rem/1.2 inherit;font-family:inherit;cursor:pointer;white-space:nowrap;} .vopt .vsnd.on{color:var(--c-accent);} .vopt .vlen{flex:1;min-width:0;padding:8px 10px;font-size:.9rem;}
+  #adminMedia{padding:0 14px 4px;} #adminMedia .ghost{border:.5px solid var(--c-glass-brd);background:var(--c-fill);color:var(--c-text);border-radius:10px;min-width:36px;cursor:pointer;}
+  .vask .chips{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;padding:4px 12px 10px;} .vask .chips button{padding:10px 2px;font-size:.92rem;white-space:nowrap;} .vask .c-row{border:0;padding-bottom:4px;}
+  .vask{scroll-margin:20px 0 130px;margin:4px 12px 12px;border:1px solid var(--c-accent);border-radius:18px;padding-top:4px;}
   .daychips{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;padding:12px 16px;}
   .daychips button{border:.5px solid var(--c-glass-brd);background:var(--c-fill);color:var(--c-text);border-radius:14px;padding:9px 0 7px;font:600 .95rem/1.25 inherit;font-family:inherit;cursor:pointer;display:grid;gap:3px;justify-items:center;}
   .daychips button span{font-size:1.15rem;line-height:1.2;color:var(--c-muted);} .daychips button.on{background:var(--c-green);color:#fff;border-color:transparent;} .daychips button.on span{color:#fff;} .daychips button.today{outline:2px solid var(--c-accent);outline-offset:1px;}
@@ -561,6 +565,7 @@
           <div class="c-row"><span class="lbl">הלוח בין סבב לסבב<small>אחרי שכל התמונות הוצגו פעם אחת, השעון והלוח חוזרים לזמן הזה</small></span></div>
           <div class="chips" id="mediaRestChips"><button data-mr="30">30 ש׳</button><button data-mr="60">דקה</button><button data-mr="120">2 דק׳</button><button data-mr="300">5 דק׳</button><button data-mr="0">רק גלריה</button></div>
           <div class="addwrap"><label class="c-btn" for="mediaFile" style="cursor:pointer;text-align:center;display:block">⬆️ העלאה מהגלריה (תמונות / סרטונים)</label><input id="mediaFile" type="file" accept="image/*,video/*" multiple hidden></div>
+          <div id="mediaAsk" class="vask" hidden></div>
           <div id="mediaProgress" style="font-size:13px;opacity:.85;padding:4px 2px 0" hidden></div>
           <div id="adminMedia"></div>
         </div></div>
@@ -1260,6 +1265,16 @@ var MEDIA_UPLOAD = { cloud: "bzj0zmgh", preset: "luach-board" };
       if(mediaRestSecs()||(!single&&(mediaPlan.length>1||ims.length>2)))mediaTimer=setTimeout(mediaAdvance,secs*1000);
     });
   }
+  /* לכל סרטון: snd=false — בלי קול; len=שניות — מפסיקים אחרי הזמן הזה (בלי len — באורך המלא). נקרא מהרשימה העדכנית, כך ששינוי בפאנל חל גם באמצע ניגון */
+  var vidCur=null,VLENS=[[0,"באורך המלא"],[15,"15 שניות"],[30,"30 שניות"],[60,"דקה"],[120,"2 דקות"]];
+  function vidOpt(it){for(var i=0;i<mediaList.length;i++)if(mediaList[i].id===it.id){it=mediaList[i];break;}return {snd:it.snd!==false,len:Math.max(0,+it.len||0)};}
+  function vidTick(){
+    var c=vidCur;if(!c)return;if(c.seq!==mediaSeq||!c.v.isConnected){vidCur=null;return;}
+    var o=vidOpt(c.it),v=c.v;if(o.snd!==c.snd){c.snd=o.snd;v.muted=isPreview||!o.snd;}
+    var left=o.len?o.len-v.currentTime:9;
+    if(left<=0){if(v.loop){v.currentTime=0;v.volume=1;}else{v.volume=0;vidCur=null;mediaAdvance();}return;}
+    v.volume=Math.max(0,Math.min(1,left/1.2)); /* כשעוצרים באמצע — הקול דועך ולא נחתך */
+  }
   function showMediaItem(){
     var st=$("mediaStage");if(!st)return;
     if(!mediaPlan.length){stopMedia();return;}
@@ -1271,10 +1286,11 @@ var MEDIA_UPLOAD = { cloud: "bzj0zmgh", preset: "luach-board" };
       // בונים את הווידאו מחוץ לבמה ומחליפים רק כשהוא מוכן לנגן — כך הפריט הקודם נשאר על המסך
       // בזמן הטעינה ואין "מסך שחור" של כמה שניות לפני שהווידאו מתחיל.
       var v=document.createElement("video");v.src=cldWeb(it.url);v.playsInline=true;v.setAttribute("playsinline","");v.controls=false;v.preload="auto";v.loop=single&&!mediaRestSecs();
+      var vo=vidOpt(it);if(!vo.snd){v.muted=true;v.setAttribute("muted","");}
       if(isPreview){v.muted=true;v.setAttribute("muted","");} // רק בתצוגה מקדימה שקט — הקול יוצא רק מהטלוויזיה
       var swapped=false;
-      function showV(){if(swapped||mySeq!==mediaSeq)return;swapped=true;var drop=retireStage(st),was=revealMedia(false);st.appendChild(v);if(was&&!noMotion())v.animate([{opacity:0},{opacity:1}],{duration:1000,easing:"ease-in-out"}).onfinish=drop;else drop();var p=v.play();if(p&&p.catch)p.catch(function(){v.muted=true;v.play().catch(function(){mediaTimer=setTimeout(mediaAdvance,2000);});});}
-      v.oncanplay=showV;v.onloadeddata=showV;
+      function showV(){if(swapped||mySeq!==mediaSeq)return;swapped=true;var drop=retireStage(st),was=revealMedia(false);st.appendChild(v);vidCur={v:v,it:it,seq:mySeq,snd:vo.snd};if(was&&!noMotion())v.animate([{opacity:0},{opacity:1}],{duration:1000,easing:"ease-in-out"}).onfinish=drop;else drop();var p=v.play();if(p&&p.catch)p.catch(function(){v.muted=true;v.play().catch(function(){mediaTimer=setTimeout(mediaAdvance,2000);});});}
+      v.oncanplay=showV;v.onloadeddata=showV;v.ontimeupdate=vidTick;
       v.onended=function(){if(mySeq===mediaSeq&&!v.loop)mediaAdvance();}; // מתנגן עד הסוף ואז לפריט הבא — בלי הגבלת-זמן
       v.onerror=function(){if(mySeq===mediaSeq)mediaTimer=setTimeout(mediaAdvance,2000);};
       setTimeout(showV,8000); // גיבוי: אם canplay לא נורה בכלל
@@ -1319,7 +1335,7 @@ var MEDIA_UPLOAD = { cloud: "bzj0zmgh", preset: "luach-board" };
   function syncMedia(now,urgent){
     if(urgent){if(mediaActive)stopMedia(true);return;} /* כשמתחיל טיימר אין גלריה: היא נמוגה ללוח, וחוזרת אחריו */
     if(!mediaEligible(now)){if(mediaActive)stopMedia(!screenOffNow(now));return;}
-    var key=mediaStateKey();
+    vidTick();var key=mediaStateKey();
     if(!mediaActive&&key===restKey&&performance.now()<restUntil)return; /* תור הלוח; שינוי בגלריה או בהגדרות מתחיל אותה מיד */
     if(!mediaActive||key!==mediaCurKey){mediaCurKey=key;if(mediaActive){clearMediaTimer();}startMedia();}
     var mc=$("mediaClock");if(mc)mc.textContent=pad2(now.getHours())+":"+pad2(now.getMinutes());
@@ -1436,7 +1452,22 @@ var MEDIA_UPLOAD = { cloud: "bzj0zmgh", preset: "luach-board" };
       row.appendChild(mkBtn("▼",function(){moveMedia(i,1);}));
       row.appendChild(mkBtn("🗑",function(){removeMedia(i);},"#e5484d"));
       box.appendChild(row);
+      if(it.type==="video"){var o=vidOpt(it),opt=document.createElement("div"),b=document.createElement("button");opt.className="vopt";b.type="button";b.className="vsnd"+(o.snd?" on":"");b.textContent=o.snd?"🔊 עם קול":"🔇 בלי קול";b.setAttribute("aria-pressed",o.snd);
+        b.addEventListener("click",function(){if(o.snd)it.snd=false;else delete it.snd;saveMedia();toast(o.snd?"הסרטון יתנגן בלי קול":"הסרטון יתנגן עם קול ✓");});
+        var sel=lenSelect(o.len);sel.addEventListener("change",function(){var n=+sel.value;if(n)it.len=n;else delete it.len;saveMedia();toast(n?"הסרטון ייעצר אחרי "+sel.selectedOptions[0].textContent:"הסרטון יתנגן באורך המלא ✓");});
+        opt.appendChild(b);opt.appendChild(sel);box.appendChild(opt);}
     });
+  }
+  function lenSelect(v){var s=document.createElement("select");s.className="c-input vlen";s.setAttribute("aria-label","אורך הסרטון");VLENS.forEach(function(l){var o=document.createElement("option");o.value=l[0];o.textContent=l[1];s.appendChild(o);});s.value=String(v);return s;}
+  /* לפני העלאת סרטון שואלים: עם קול או בלי, ובאיזה אורך. הבחירה האחרונה נשמרת בטלפון */
+  function askVideo(n,go){
+    var box=$("mediaAsk"),o={snd:true,len:0};try{o=Object.assign(o,JSON.parse(localStorage.getItem("board_vidopt")||"{}"));}catch(e){}
+    box.innerHTML="";box.hidden=false;
+    function line(t,opts,key){var l=document.createElement("div"),c=document.createElement("div");l.className="c-row";l.innerHTML='<span class="lbl"></span>';l.firstChild.textContent=t;c.className="chips";opts.forEach(function(p){var b=document.createElement("button");b.type="button";b.textContent=p[1];b.className=o[key]===p[0]?"on":"";b.addEventListener("click",function(){o[key]=p[0];Array.prototype.forEach.call(c.children,function(x){x.classList.toggle("on",x===b);});});c.appendChild(b);});box.appendChild(l);box.appendChild(c);}
+    line(n>1?"הסרטונים יתנגנו…":"הסרטון יתנגן…",[[true,"🔊 עם הקול שלו"],[false,"🔇 בלי קול"]],"snd");line("כמה זמן?",[[0,"הכול"],[15,"15 ש׳"],[30,"30 ש׳"],[60,"דקה"],[120,"2 דק׳"]],"len");
+    var w=document.createElement("div"),y=document.createElement("button"),x=document.createElement("button");w.className="addwrap";w.style.cssText="display:grid;gap:8px";y.type=x.type="button";y.className="c-btn";x.className="c-btn secondary";y.textContent="⬆️ העלאה";x.textContent="ביטול";w.appendChild(y);w.appendChild(x);box.appendChild(w);
+    y.addEventListener("click",function(){box.hidden=true;try{localStorage.setItem("board_vidopt",JSON.stringify(o));}catch(e){}go(o);});x.addEventListener("click",function(){box.hidden=true;});
+    box.scrollIntoView({block:"nearest",behavior:"smooth"});
   }
   function renderDailyUI(){
     var ts=$("dailyTimeShow");if(ts)ts.textContent=dailyVidTimeStr()||"—";
@@ -1502,15 +1533,17 @@ var MEDIA_UPLOAD = { cloud: "bzj0zmgh", preset: "luach-board" };
     xhr.onerror=function(){onErr("החיבור למחשב נותק");};
     xhr.send(file);
   }
-  function uploadMedia(files){
+  function uploadMedia(files,vo){
     if(!files||!files.length)return;
+    var vids=Array.prototype.filter.call(files,function(f){return /^video\//.test(f.type);}).length;
+    if(vids&&!vo){var keep=Array.prototype.slice.call(files);askVideo(vids,function(o){uploadMedia(keep,o);});return;}
     var arr=Array.prototype.slice.call(files),total=arr.length,done=0,prog=$("mediaProgress");
     var hasVid=arr.some(function(f){return /^video\//.test(f.type);});
     if(hasVid&&!window.LUACH_LOCAL&&!cloudinaryOn()){alert("כדי להעלות סרטונים מהגלריה צריך חיבור חינמי לאחסון (Cloudinary — בלי תשלום). ראה את הוראות ההפעלה.");}
     if(prog){prog.hidden=false;prog.textContent="מעלה 0/"+total+"…";}
     function fin(){if(prog){prog.textContent="הועלו "+done+" מתוך "+total+" ✓";setTimeout(function(){prog.hidden=true;},2800);}}
     function setP(i,pct){if(prog)prog.textContent="מעלה "+(i+1)+"/"+total+" — "+pct+"%";}
-    function add(f,type,url){mediaList.push({id:"m"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),type:type,url:cldWeb(url),name:(f&&f.name)||"",createdAt:nowSync()});done++;saveMedia();}
+    function add(f,type,url){var it={id:"m"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),type:type,url:cldWeb(url),name:(f&&f.name)||"",createdAt:nowSync()};if(type==="video"&&vo){if(!vo.snd)it.snd=false;if(vo.len)it.len=vo.len;}mediaList.push(it);done++;saveMedia();}
     function next(i){
       if(i>=arr.length){fin();return;}
       var f=arr[i],isImg=/^image\//.test(f.type),isVid=/^video\//.test(f.type);
