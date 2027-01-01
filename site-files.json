@@ -1,5 +1,5 @@
 {
- "version": "luach-v56",
+ "version": "luach-v57",
  "files": [
   "index.html",
   "hayomyom.js",
@@ -16,11 +16,23 @@
   "backgrounds.html",
   "remote.html",
   "ble.js",
+  "raffle.js",
   "photos/rebbe-1.jpg",
   "photos/rebbe-2.jpg",
   "photos/rebbe-3.jpg",
   "photos/rebbe-4.jpg",
   "photos/rebbe-5.jpg",
-  "photos/rebbe-6.jpg"
+  "photos/rebbe-6.jpg",
+  "prizes/chips.png",
+  "prizes/cola-can.png",
+  "prizes/cola.png",
+  "prizes/crunch.png",
+  "prizes/doritos.png",
+  "prizes/fanta.png",
+  "prizes/fuze.png",
+  "prizes/klik.png",
+  "prizes/pizza.png",
+  "prizes/scratch-gold.png",
+  "prizes/scratch.png"
  ]
 }

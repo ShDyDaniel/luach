@@ -49,9 +49,9 @@
   .display.dimmed{filter:brightness(calc(var(--disp-bright,1)*.42)) saturate(.9);}
   .screenoff{position:absolute;inset:0;background:#000;z-index:60;display:none;cursor:pointer;}
   .screenoff.on{display:block;}
-  .rebbe-panel{flex:none;width:min(62vmin,780px);max-height:56vh;aspect-ratio:3/2;border-radius:16px;overflow:hidden;border:3px solid var(--d-card-border);box-shadow:0 16px 54px rgba(0,0,0,.6);background:#05070f;}
+  .rebbe-panel{position:relative;flex:0 1 min(41.3vmin,520px);min-height:13vmin;width:auto;max-width:100%;aspect-ratio:3/2;border-radius:16px;overflow:hidden;border:3px solid var(--d-card-border);box-shadow:0 16px 54px rgba(0,0,0,.6);background:#05070f;}
   .display.rebbe-panel-on>.clock-wrap{justify-content:flex-start;}
-  .rebbe-panel img{width:100%;height:100%;object-fit:cover;object-position:center 20%;display:block;}
+  .rebbe-panel img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 20%;display:block;}
   .rebbe-bg{position:absolute;inset:0;z-index:0;overflow:hidden;background:#05070f;}
   .rebbe-bg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 22%;}
   .rebbe-bg-scrim{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(5,7,15,.58),rgba(5,7,15,.22) 30%,rgba(5,7,15,.32) 60%,rgba(5,7,15,.82));}
@@ -251,6 +251,25 @@
   :root[data-theme-name="mesh"]{--d-bg:radial-gradient(42% 44% at 16% 20%,rgba(94,92,230,.55),transparent 70%),radial-gradient(46% 46% at 86% 16%,rgba(0,180,210,.5),transparent 70%),radial-gradient(52% 52% at 72% 92%,rgba(255,110,170,.45),transparent 72%),radial-gradient(46% 48% at 8% 88%,rgba(52,200,150,.4),transparent 72%),#0a0e1a;--d-text:#eef1ff;--d-muted:rgba(230,236,255,.75);--d-accent:#cdd6ff;--d-accent2:#8fe0d0;--d-clock:#fff;--d-glow:rgba(150,140,255,.3);--d-secbar:linear-gradient(90deg,#9db0ff,#ff9ec4);--d-card-bg:rgba(255,255,255,.1);--d-card-border:rgba(255,255,255,.22);--d-event-color:#cdd6ff;--d-line:rgba(255,255,255,.22);--d-font:"Assistant","Heebo",sans-serif;--d-font-disp:"Assistant","Heebo",sans-serif;}
   :root[data-theme-name="waves"]{--d-bg:radial-gradient(130% 90% at 50% 125%,rgba(79,224,208,.2),transparent 58%),radial-gradient(130% 90% at 50% -25%,rgba(79,150,255,.17),transparent 58%),radial-gradient(90% 60% at 85% 60%,rgba(120,255,235,.1),transparent 60%),linear-gradient(180deg,#07323a 0%,#05202c 55%,#041a24 100%);--d-text:#e6f8f7;--d-muted:#93bfc3;--d-accent:#4fe0d0;--d-accent2:#7fe8ff;--d-clock:#eafcff;--d-glow:rgba(79,224,208,.28);--d-secbar:linear-gradient(90deg,#4fe0d0,#7fb0ff);--d-card-bg:rgba(79,224,208,.08);--d-card-border:rgba(79,224,208,.3);--d-event-color:#7fe8ff;--d-line:rgba(79,224,208,.26);--d-font:"Heebo",sans-serif;--d-font-disp:"Heebo",sans-serif;}
   :root[data-theme-name="ember"]{--d-bg:radial-gradient(68% 52% at 50% 36%,rgba(220,120,50,.28),transparent 70%),radial-gradient(130% 100% at 50% 2%,#241610 0%,#160d07 60%,#0a0604 100%);--d-text:#f5e6d4;--d-muted:#c3a488;--d-accent:#e8a24e;--d-accent2:#f0c488;--d-clock:#faecd8;--d-glow:rgba(232,162,78,.3);--d-secbar:linear-gradient(90deg,#e8a24e,#9a5a2f);--d-card-bg:rgba(232,162,78,.08);--d-card-border:rgba(232,162,78,.3);--d-event-color:#f0c488;--d-line:rgba(232,162,78,.26);--d-font:"Heebo",sans-serif;--d-font-disp:"Bellefair","Frank Ruhl Libre",serif;}
+  /* מבצע הניקיון: פס ימי השבוע. שורה אחת בתחתית הלוח, בתוך הזרימה — לכן אף פעם לא מכסה שום דבר */
+  .campbar{flex:none;position:relative;display:flex;align-items:center;gap:clamp(12px,2vmin,30px);background:var(--d-card-bg);border:1px solid var(--d-card-border);border-radius:999px;padding:clamp(6px,1vmin,13px) clamp(16px,2.6vmin,36px);font-size:clamp(.85rem,2.2vmin,1.65rem);font-weight:700;color:var(--d-text);white-space:nowrap;}
+  .campbar[hidden]{display:none!important;}
+  .display.rebbe-bg-on>.campbar{z-index:1;}
+  .display.rich-on>.campbar{position:absolute;z-index:3;inset-inline:clamp(20px,3.2vmin,52px);bottom:clamp(10px,1.6vmin,22px);}
+  .display.rich-on:has(>.campbar:not([hidden]))>.rich{bottom:clamp(44px,7.4vmin,92px);}
+  .cb-name{color:var(--d-accent);font-weight:800;}
+  .cb-days{flex:1;display:flex;list-style:none;margin:0;padding:0;}
+  .cb-days li{flex:1;display:flex;align-items:center;gap:.42em;min-width:0;}
+  .cb-days li::after{content:"";flex:1;height:clamp(3px,.45vmin,6px);margin-inline-end:.42em;border-radius:9px;background:var(--d-line);transition:background .8s ease .3s;}
+  .cb-days li.ok::after{background:#2fa862;}
+  .cb-days i{flex:none;box-sizing:border-box;width:1.62em;height:1.62em;border-radius:50%;border:.13em solid var(--d-line);display:grid;place-items:center;transition:background .5s,border-color .5s;}
+  .cb-days svg{width:.95em;height:.95em;opacity:0;transform:scale(.3) rotate(-30deg);transition:transform .6s cubic-bezier(.3,1.7,.5,1),opacity .25s;}
+  .cb-days li.ok i{background:#2fa862;border-color:#2fa862;} .cb-days li.ok svg{opacity:1;transform:none;}
+  .cb-days li b{font-weight:700;color:var(--d-muted);} .cb-days li.ok b{color:var(--d-text);}
+  .cb-days li.now i{border-color:var(--d-accent);box-shadow:0 0 0 .2em color-mix(in srgb,var(--d-accent) 26%,transparent);} .cb-days li.now b{color:var(--d-accent);font-weight:800;}
+  .cb-end{display:flex;align-items:center;gap:.45em;color:var(--d-muted);} .cb-end svg{width:1.7em;height:1.7em;flex:none;} .cb-end.now{color:var(--d-accent);font-weight:800;}
+  @media (max-width:760px),(max-aspect-ratio:1/1){.campbar{flex-wrap:wrap;border-radius:18px;justify-content:space-between;}.cb-days{order:3;flex:1 0 100%;}}
+  @media (max-width:760px){.cb-days li{gap:.2em;flex:1 1 auto;}.cb-days li::after{margin-inline-end:.2em;}.cb-days li:last-child{flex:none;}.cb-days li:last-child::after{display:none;}.cb-days{font-size:.8rem;}}
   /* הודעות = פתקים תלויים בנעץ; חדרים נקיים = פודיום. במסך רחב הם משני צידי השעון (.sides), אחרת בשורה מתחתיו */
   .msgs{--ns:1;}
   .msgs[hidden],.rooms[hidden]{display:none!important;}
@@ -285,6 +304,9 @@
   .display.sides .msgs-list{position:absolute;z-index:1;width:21.5vw;top:var(--side-top,24vh);height:var(--side-h,50vh);flex-direction:column;flex-wrap:nowrap;align-items:center;justify-content:center;transition:top 1.1s cubic-bezier(.22,.9,.24,1),height 1.1s cubic-bezier(.22,.9,.24,1);}
   .display.sides #msgsList{right:clamp(20px,2.4vw,56px);} .display.sides #msgsList2{left:clamp(20px,2.4vw,56px);}
   .display.sides .note{width:100%;flex:none;}
+  /* תמונה מעל השעון ותעודת החדרים תופסות אותו מקום — כשהתעודה תלויה היא מחליפה את התמונה */
+  .display.sides:has(>.rooms:not([hidden]):not([data-leaving])) .rebbe-panel{display:none;}
+  .display.sides:has(>.rooms:not([hidden]):not([data-leaving]))>.clock-wrap{justify-content:center;}
   .display.sides>.rooms{position:absolute!important;z-index:1;top:calc(1.2*var(--u));left:50%;width:calc(47*var(--u));margin-left:calc(-23.5*var(--u));padding:calc(2*var(--u)) calc(3.4*var(--u)) calc(2*var(--u));}
   .display.sides>.rooms h2::after{margin:calc(.5*var(--u)) auto calc(.5*var(--u));}
   .display.sides>.rooms .pod.p1 i{height:calc(8.6*var(--u));font-size:calc(3.6*var(--u));background-size:auto calc(7.8*var(--u)),auto;} .display.sides>.rooms .pod.p2 i{height:calc(6.2*var(--u));font-size:calc(3.4*var(--u));} .display.sides>.rooms .pod.p3 i{height:calc(4.6*var(--u));font-size:calc(2.9*var(--u));}
@@ -347,6 +369,15 @@
   .chips button.ghost{color:var(--c-muted);}
   .chips button.on{background:var(--c-accent);color:#fff;border-color:transparent;box-shadow:0 5px 14px -3px color-mix(in srgb,var(--c-accent) 62%,transparent),inset 0 1px 0 rgba(255,255,255,.35);}
 
+  .daychips{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;padding:12px 16px;}
+  .daychips button{border:.5px solid var(--c-glass-brd);background:var(--c-fill);color:var(--c-text);border-radius:14px;padding:9px 0 7px;font:600 .95rem/1.25 inherit;font-family:inherit;cursor:pointer;display:grid;gap:3px;justify-items:center;}
+  .daychips button span{font-size:1.15rem;line-height:1.2;color:var(--c-muted);} .daychips button.on{background:var(--c-green);color:#fff;border-color:transparent;} .daychips button.on span{color:#fff;} .daychips button.today{outline:2px solid var(--c-accent);outline-offset:1px;}
+  .prow{display:flex;align-items:center;gap:10px;padding:7px 16px;border-top:.5px solid var(--c-sep);} .prow:first-child{border-top:0;}
+  .prow .pi{width:40px;height:46px;flex:none;border-radius:9px;background:var(--c-fill);display:grid;place-items:center;overflow:hidden;font-weight:800;font-size:1.3rem;cursor:pointer;border:0;color:var(--c-text);padding:3px;} .prow .pi img{max-width:100%;max-height:40px;object-fit:contain;}
+  .prow input{flex:1;min-width:0;} .prow .trash{padding:6px 2px;}
+  .pcw{flex:none;display:flex;align-items:center;gap:3px;color:var(--c-muted);font-size:.9rem;} .prow .pcw .pc{flex:none;width:58px;padding-inline:6px;text-align:center;direction:ltr;} .pc::placeholder{color:var(--c-muted);opacity:.75;}
+  .phead{justify-content:space-between;color:var(--c-muted);font-size:.82rem;font-weight:600;padding-bottom:0;} .phead span:last-child{margin-inline-end:42px;}
+  #rafNext:disabled{opacity:.55;}
   .themes{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:16px;}
   .theme-opt{border:none;background:transparent;cursor:pointer;padding:0;font-family:inherit;}
   .theme-sw{height:58px;border-radius:16px;border:2.5px solid transparent;display:flex;align-items:center;justify-content:center;font-weight:800;overflow:hidden;font-size:1rem;box-shadow:0 3px 10px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.22);}
@@ -437,6 +468,7 @@
   <section class="msgs" id="msgs" hidden aria-label="הודעות"><ul class="msgs-list" id="msgsList"></ul><ul class="msgs-list" id="msgsList2"></ul></section>
   <section class="rooms" id="rooms" hidden><h2>החדרים הכי נקיים</h2><div class="podium"><div class="pod p2" id="pod2"><b></b><i>2</i></div><div class="pod p1" id="pod1"><b></b><i>1</i></div><div class="pod p3" id="pod3"><b></b><i>3</i></div></div></section>
   <div class="hyy-panel" id="hyyPanel" hidden><div class="hyy-head">📖 היום יום · <span id="hyyPanelDate"></span></div><div class="hyy-clip"><div class="hyy-text" id="hyyPanelText"></div></div></div>
+  <section class="campbar" id="campBar" hidden aria-label="מבצע סדר וניקיון"><span class="cb-name" id="cbName"></span><ol class="cb-days" id="cbDays"></ol><span class="cb-end" id="cbEnd"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-width="3.4"/><path d="M20 4V36M4 20H36M8.7 8.7L31.3 31.3M31.3 8.7L8.7 31.3" stroke="currentColor" stroke-width="2"/><circle cx="20" cy="20" r="5" fill="currentColor"/></svg>הגרלה במוצאי שבת</span></section>
   <div id="richView" class="rich style-split" hidden>
     <div class="rich-top">
       <div class="rich-top-start"><div class="bsd-chip">בס״ד</div><div class="rich-dow" id="rDow">—</div><div class="rich-hdate" id="rHdate">—</div></div>
@@ -560,6 +592,35 @@
         </div></div>
       </div>
 
+      <!-- ===== מבצע ===== -->
+      <div class="tabpage" data-page="camp">
+        <div class="c-section"><div class="c-hdr"><span class="hi" style="background:rgba(52,199,89,.16)">✅</span><span>המסדרון השבוע</span></div><div class="c-group">
+          <div class="c-row"><span class="lbl">להציג בלוח את פס השבוע<small>שורה בתחתית הלוח. בזמן טיימר היא מפנה את המקום</small></span><label class="sw"><input type="checkbox" id="campOn"><span class="track"></span><span class="knob"></span></label></div>
+          <div class="daychips" id="campDayChips"></div>
+          <div class="c-note" style="padding:0 16px 12px">לוחצים על יום שהמסדרון היה נקי. ביום ראשון מתחיל שבוע חדש לבד.</div>
+          <div class="addwrap"><label class="exprow"><span>שם המבצע</span><input id="campName" class="c-input" style="width:62%" maxlength="22"></label></div>
+        </div></div>
+        <div class="c-section"><div class="c-hdr"><span class="hi" style="background:rgba(255,159,10,.18)">🎡</span><span>ההגרלה</span></div><div class="c-group">
+          <div class="c-row"><span class="lbl" id="rafState">ההגרלה סגורה<small></small></span></div>
+          <div class="addwrap" style="display:grid;gap:8px"><button type="button" class="c-btn" id="rafNext">פתיחת ההגרלה במסך</button><button type="button" class="c-btn secondary" id="rafClose" hidden>סגירה וחזרה ללוח</button></div>
+          <div class="c-row"><span class="lbl">כמה זוכים</span><div class="stepper"><button id="rafMinus" type="button">−</button><span class="sval" id="rafWinVal">4</span><button id="rafPlus" type="button">+</button></div></div>
+          <div class="c-row"><span class="lbl">צלילים במסך</span><label class="sw"><input type="checkbox" id="rafSound"><span class="track"></span><span class="knob"></span></label></div>
+        </div></div>
+        <div class="c-section"><div class="c-hdr"><span class="hi" style="background:rgba(0,122,255,.16)">👥</span><span>המשתתפים · <span id="rafCount">0</span></span></div><div class="c-group">
+          <div class="addwrap"><textarea id="rafNames" class="c-input" rows="8" placeholder="שם בכל שורה" style="width:100%;box-sizing:border-box;resize:vertical;line-height:1.5"></textarea></div>
+        </div></div>
+        <div class="c-section"><div class="c-hdr"><span class="hi" style="background:rgba(255,45,85,.16)">🎁</span><span>הפרסים בגלגל</span></div><div class="c-group">
+          <div class="prow phead"><span>פרס</span><span>סיכוי</span></div>
+          <div id="rafPrizes"></div>
+          <div class="c-note" id="rafSum" style="padding:10px 16px;font-weight:600"></div>
+          <div class="c-row"><span class="lbl">אותו פרס יכול לצאת שוב<small>כבוי: פרס שיצא לא יוצא שוב באותה הגרלה, והסיכוי שלו מתחלק בין השאר</small></span><label class="sw"><input type="checkbox" id="rafRepeat"><span class="track"></span><span class="knob"></span></label></div>
+          <div class="addwrap" style="display:grid;gap:8px"><div class="addrow"><input id="rafNewPrize" class="c-input" placeholder="פרס חדש…" maxlength="20"><button type="button" id="rafAddPrize" class="c-btn">הוסף</button></div><button type="button" class="c-btn secondary" id="rafEven">סיכוי שווה לכולם</button><button type="button" class="c-btn secondary" id="rafReset">↺ הפרסים מהפרסום</button></div>
+          <div class="c-note" style="padding:0 16px 12px">האחוז הוא הסיכוי שהפרס ייצא. שורה ריקה מקבלת חלק שווה ממה שנשאר, ו-0 אומר שהפרס מופיע בגלגל אבל לא ייצא. כל המשבצות בגלגל נראות באותו גודל. לחיצה על התמונה מחליפה אותה.</div>
+          <input id="rafImg" type="file" accept="image/*" hidden>
+        </div></div>
+        <div class="c-section" id="rafLogSec" hidden><div class="c-hdr"><span class="hi" style="background:rgba(255,204,0,.2)">🏆</span><span>זוכים קודמים</span></div><div class="c-group" id="rafLog"></div></div>
+      </div>
+
       <!-- ===== זמנים ===== -->
       <div class="tabpage" data-page="times">
         <div class="c-section"><div class="c-hdr"><span class="hi" style="background:rgba(88,86,214,.16)">🌙</span><span>כיבוי אורות</span></div><div class="c-group">
@@ -642,6 +703,7 @@
   <nav class="tabbar">
     <button data-tab="home"><span class="ti">🏠</span>בית</button>
     <button data-tab="content"><span class="ti">✨</span>תוכן</button>
+    <button data-tab="camp"><span class="ti">🎡</span>מבצע</button>
     <button data-tab="times"><span class="ti">🕐</span>זמנים</button>
     <button data-tab="design"><span class="ti">🎨</span>עיצוב</button>
     <button data-tab="info"><span class="ti">☰</span>מידע</button>
@@ -670,6 +732,7 @@ var MEDIA_UPLOAD = { cloud: "bzj0zmgh", preset: "luach-board" };
 </script>
 
 <script src="ble.js"></script>
+<script src="raffle.js"></script>
 <script src="hayomyom.js"></script>
 <!-- תמונות הרבי: 6 קבצים קטנים (תמונה לכל אחד) כדי לעבור את מסנן רימון שחותך קבצים מעל ~220KB -->
 <script src="rebbe-1.js"></script>
@@ -684,7 +747,7 @@ var MEDIA_UPLOAD = { cloud: "bzj0zmgh", preset: "luach-board" };
 <script>
 (function(){
   "use strict";
-  var DEFAULTS={passcode:"770",phoneDepositTime:"15:15",phoneDepositEnabled:true,phoneEveningEnabled:true,lightsOutDefault:"22:00",lightsOutOverride:"",lightsOutOverrideDate:"",lightsOutExtMin:0,fsReq:0,reloadReq:0,alertStyle:"minimal",lightsOutEnabled:true,ksShow:true,ksOffsetMin:0,shabbatMode:true,nightDim:true,displayTheme:"night",themeRotate:0,brightness:100,hyyMode:"rotate",roomsOn:true,room1:"",room2:"",room3:"",dayInfoEnd:true,dayInfoEndAt:"21:00",screenOffEnabled:true,screenOffStart:"01:00",screenOffEnd:"06:00",mediaMode:"off",mediaDwell:8,mediaRest:60,mediaVideoSecs:60,dailyVidEnabled:false,dailyVidOffsetMin:30,dailyVidUrl:"",dailyVidName:"",displayOff:false,rebbeMode:"off",clockShiftX:0,clockShiftY:0,bcOn:false,bcUrl:"",bcType:"",wakeTs:0,lockEnabled:true,lockNoon:"15:20",lockMorning:"09:55",richMode:false,richStyle:"split"};
+  var DEFAULTS={passcode:"770",phoneDepositTime:"15:15",phoneDepositEnabled:true,phoneEveningEnabled:true,lightsOutDefault:"22:00",lightsOutOverride:"",lightsOutOverrideDate:"",lightsOutExtMin:0,fsReq:0,reloadReq:0,alertStyle:"minimal",lightsOutEnabled:true,ksShow:true,ksOffsetMin:0,shabbatMode:true,nightDim:true,displayTheme:"night",themeRotate:0,brightness:100,hyyMode:"rotate",campOn:false,campName:"סדר וניקיון",campWeek:"",campDays:"",rafNames:"",rafPrizes:null,rafWin:4,rafSound:true,rafRepeat:false,rafLog:null,raffle:null,roomsOn:true,room1:"",room2:"",room3:"",dayInfoEnd:true,dayInfoEndAt:"21:00",screenOffEnabled:true,screenOffStart:"01:00",screenOffEnd:"06:00",mediaMode:"off",mediaDwell:8,mediaRest:60,mediaVideoSecs:60,dailyVidEnabled:false,dailyVidOffsetMin:30,dailyVidUrl:"",dailyVidName:"",displayOff:false,rebbeMode:"off",clockShiftX:0,clockShiftY:0,bcOn:false,bcUrl:"",bcType:"",wakeTs:0,lockEnabled:true,lockNoon:"15:20",lockMorning:"09:55",richMode:false,richStyle:"split"};
   var THEMES=[{k:"night",n:"לילה כחול",bg:"linear-gradient(135deg,#17244d,#0a0f1e)",fg:"#e7c072"},{k:"apple",n:"אפל בהיר",bg:"#eceef3",fg:"#0a84ff"},{k:"sunrise",n:"זריחה",bg:"linear-gradient(135deg,#ff9a5a,#ff6a88)",fg:"#fff"},{k:"emerald",n:"אזמרגד",bg:"linear-gradient(160deg,#134a37,#0a2a20)",fg:"#dcbd6c"},{k:"gold",n:"זהב",bg:"radial-gradient(circle at 50% 0%,#17120a,#0a0806)",fg:"#d4af37"},{k:"contrast",n:"ניגודיות",bg:"#000",fg:"#ffe100"},{k:"glass",n:"זכוכית",bg:"linear-gradient(135deg,#7a50ff,#00c8ff)",fg:"#fff"},{k:"neon",n:"ניאון",bg:"radial-gradient(circle,#13131f,#05050a)",fg:"#2ee6ff"},{k:"royal",n:"כחול חב״ד",bg:"linear-gradient(160deg,#14408f,#0d2a63)",fg:"#ecc978"},{k:"blueprint",n:"שרטוט",bg:"#0a2744",fg:"#7fd0ff"},{k:"parchment",n:"קלף",bg:"linear-gradient(135deg,#f6ecd2,#ecdcb8)",fg:"#7d2436"},{k:"minimal",n:"מינימל",bg:"#050505",fg:"#f5a623"},{k:"wine",n:"בורדו",bg:"linear-gradient(160deg,#3a0e1a,#150406)",fg:"#e7c072"},{k:"ocean",n:"ים",bg:"linear-gradient(160deg,#07323a,#041a20)",fg:"#4fe0d0"},{k:"purple",n:"סגול מלכותי",bg:"radial-gradient(circle at 50% 0%,#241041,#120726)",fg:"#c3a6ff"},{k:"charcoal",n:"פחם",bg:"radial-gradient(130% 100% at 50% -10%,#20242b,#0e1013)",fg:"#6aa0ff"},{k:"cream",n:"קרם",bg:"#f3ecdd",fg:"#915e2a"},{k:"bronze",n:"ברונזה",bg:"radial-gradient(circle at 50% 0%,#241a10,#120c06)",fg:"#cf9a4e"},{k:"starry",n:"שמי כוכבים",bg:"radial-gradient(130% 100% at 50% -10%,#15244c,#05070f)",fg:"#e7c072"},{k:"aurora",n:"זוהר הקוטב",bg:"linear-gradient(120deg,#0b3b3a,#12507a,#2a2f6a)",fg:"#7ff0d4"},{k:"dots",n:"נקודות",bg:"linear-gradient(160deg,#1b2231,#0b0f18)",fg:"#6aa0ff"},{k:"mesh",n:"רשת צבעונית",bg:"radial-gradient(45% 45% at 18% 20%,#5e5ce6,transparent 70%),radial-gradient(50% 50% at 82% 82%,#ff6ea8,#0a0e1a)",fg:"#cdd6ff"},{k:"waves",n:"גלים",bg:"linear-gradient(180deg,#07323a,#041a24)",fg:"#4fe0d0"},{k:"ember",n:"גחלים",bg:"radial-gradient(70% 55% at 50% 38%,#3a241a,#0b0806)",fg:"#e8a24e"}];
   var PHONE_LEAD_MIN=10,LO_INFO_FROM_H=21,LO_LEAD_MIN=15,GOODNIGHT_MIN=20,LAT=32.0807,LON=34.8338,DIM_END_H=6.5;
   var config=Object.assign({},DEFAULTS),messages=[],store=null;
@@ -1065,7 +1128,7 @@ var MEDIA_UPLOAD = { cloud: "bzj0zmgh", preset: "luach-board" };
     var omEl=document.getElementById("omer");if(omEl){var _om=omerDay(now);if(_om&&!onShab){omEl.textContent="🌾 "+omerNusach(_om);omEl.hidden=false;}else omEl.hidden=true;}
     // בזמן טיימר (כיבוי אורות / הפקדת טלפונים / נעילה) היום יום מפנה מקום לשעון ולטיימר, וחוזר אחריו
     var hyyP=document.getElementById("hyyPanel");if(hyyP){var _hyc=(config.hyyMode==="always"&&!quiet&&!onShab&&!(ev&&ev.urgent))?hayomYomFor(now):null;if(_hyc){document.getElementById("hyyPanelDate").textContent=hebrewDate(now);var _ht=document.getElementById("hyyPanelText");var _was=hyyP.hidden;if(_ht.textContent!==_hyc.s){_ht.textContent=_hyc.s;_was=true;}hyyP.hidden=false;if(_was)fitHyy();}else if(!hyyP.dataset.leaving)hyyP.hidden=true;}
-    renderMessages();renderRooms();layoutSides(); /* זול: מצייר מחדש רק כשמשהו השתנה (גם כשהודעה פגה) */
+    var campTop=renderCamp(now,ev,!!(tmFlip||qFlip));renderMessages();renderRooms();layoutSides();campSlide(campTop); /* זול: מצייר מחדש רק כשמשהו השתנה (גם כשהודעה פגה) */
     if(tmFlip)timerFlipEnd(tmFlip);else if(qFlip)quietFlipEnd(qFlip);
     var _rbm=(!onShab?(config.rebbeMode||"off"):"off"),_rbu=(_rbm!=="off")?rebbePhotoFor(now):"";
     var _pEl=document.getElementById("rebbePanelEl"),_pImg=document.getElementById("rebbePanelImg"),_bEl=document.getElementById("rebbeBgEl"),_bImg=document.getElementById("rebbeBgImg");
@@ -1082,12 +1145,13 @@ var MEDIA_UPLOAD = { cloud: "bzj0zmgh", preset: "luach-board" };
     if(config.nightDim&&loD&&!onShab){var loH=loD.h+loD.m/60;dim=(h>=loH)||(h<DIM_END_H);}
     elDisplay.classList.toggle("dimmed",dim);applyBrightness();
     var scEl=document.getElementById("screenOff");if(scEl)scEl.classList.toggle("on",screenOffNow(now));
-    if(syncBroadcast(now)){/* שידור חי משתלט על המסך */}
+    if(syncRaffle()){if(mediaActive)stopMedia();if(dailyPlaying)endDaily(todayKey());syncBroadcast(null);} /* הגרלה: שום סרטון או שידור לא רצים מתחתיה */
+    else if(syncBroadcast(now)){/* שידור חי משתלט על המסך */}
     else if(maybeDaily(now)){var _dmc=document.getElementById("mediaClock");if(_dmc)_dmc.textContent=pad2(now.getHours())+":"+pad2(now.getMinutes());}
     else syncMedia(now,!!(ev&&ev.urgent));
     updateMediaEv(ev);
     var mm=now.getMinutes();if(mm!==lastDriftMin){lastDriftMin=mm;driftI=(driftI+1)%driftPos.length;var p=driftPos[driftI];elDisplay.style.transform="translate("+p[0]+"px,"+p[1]+"px)";}
-    if(now.getHours()===4&&now.getMinutes()===0&&now.toDateString()!==startDay)location.reload();
+    if(now.getHours()===4&&now.getMinutes()===0&&!raffleLive()&&now.toDateString()!==startDay)location.reload();
   }
   /* ===== מדיה: תמונות וסרטונים (שכבה מלאת-מסך, בודד או בסבב) ===== */
   var mediaIdx=0,mediaTimer=null,mediaActive=false,mediaCurKey="",mediaSeq=0;
@@ -1303,7 +1367,7 @@ var MEDIA_UPLOAD = { cloud: "bzj0zmgh", preset: "luach-board" };
   var _bcKey="";
   function syncBroadcast(now){
     var ms=$("bcShow"),st=$("bcStage");if(!ms||!st)return false;
-    var on=!!config.bcOn&&!!config.bcUrl&&!screenOffNow(now);
+    var on=!!now&&!!config.bcOn&&!!config.bcUrl&&!screenOffNow(now);
     if(!on){if(ms.classList.contains("on")){ms.classList.remove("on");destroyHls();st.innerHTML="";_bcKey="";}return false;}
     if(mediaActive||$("mediaShow").classList.contains("on"))stopMedia();
     var key=(config.bcType||"")+"|"+config.bcUrl;
@@ -1452,6 +1516,27 @@ var MEDIA_UPLOAD = { cloud: "bzj0zmgh", preset: "luach-board" };
     noteSeen=ids;elMsgs.hidden=!list.length;sidesKey="";layoutSides();
     fresh.forEach(function(li,i){if(!li.hidden)hangNote(li,i*180);});
   }
+  /* ===== מבצע סדר וניקיון: פס ימי השבוע ומסך ההגרלה (raffle.js) ===== */
+  var DAY_L=["א׳","ב׳","ג׳","ד׳","ה׳","ו׳","שבת"],campShown=null,campKey="";
+  function campDate(now){return new Date(now.getTime()-4*3600000);} /* עד 4 בבוקר זה עדיין היום הקודם — גם הגרלה שנגמרת אחרי חצות */
+  function campWeekKey(now){var d=campDate(now);d.setDate(d.getDate()-d.getDay());return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate());}
+  function campDays(now){var s=config.campWeek===campWeekKey(now)?String(config.campDays||""):"";return DAY_L.map(function(_,i){return s.charAt(i)==="1";});}
+  function renderCamp(now,ev,busy){ /* busy = השעון כבר זז בגלל טיימר או ערב */
+    var bar=$("campBar"),want=!!config.campOn&&!(ev&&ev.urgent)&&!(config.shabbatMode&&isShabbat(now)),top=null;
+    if(campShown!==null&&want!==campShown&&!noMotion()&&!busy)top=$("clock").getBoundingClientRect().top;
+    if(want){
+      var d=campDays(now),t=campDate(now).getDay(),cur=d[t]?t+1:t,k=d.join()+cur+config.campName; /* היום סומן — הסימון עובר ליום הבא */
+      if(k!==campKey){campKey=k;var ol=$("cbDays");$("cbName").textContent="מבצע "+(config.campName||"סדר וניקיון");
+        if(!ol.children.length)DAY_L.forEach(function(n){var li=document.createElement("li");li.innerHTML='<i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l5.5 5.5L20 7" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></i><b></b>';li.lastChild.textContent=n;ol.appendChild(li);});
+        Array.prototype.forEach.call(ol.children,function(li,i){li.classList.toggle("ok",d[i]);li.classList.toggle("now",i===cur);});$("cbEnd").classList.toggle("now",cur===7);}
+      if(!bar.dataset.leaving){var was=bar.hidden;bar.hidden=false;if(was&&campShown!==null&&!noMotion())bar.animate([{opacity:0,transform:"translateY(40px)"},{opacity:1,transform:"none"}],{duration:850,delay:300,easing:"cubic-bezier(.22,.9,.24,1)",fill:"backwards"});}
+    }else if(!bar.hidden&&!bar.dataset.leaving){if(campShown===null||noMotion()||elDisplay.classList.contains("rich-on"))bar.hidden=true;else fadeAway(bar);}
+    campShown=want;return top;
+  }
+  function campSlide(top){if(top===null)return;var dy=top-$("clock").getBoundingClientRect().top;if(Math.abs(dy)>1)[elDisplay.querySelector(".clock-wrap")].concat(!elEvent.hidden&&elEvent.classList.contains("al-minimal")?[elEvent]:[]).forEach(function(el){el.animate([{translate:"0 "+dy+"px"},{translate:"0 0"}],{duration:1100,easing:"cubic-bezier(.22,.9,.24,1)"});});}
+  /* הגרלה ששכחו לסגור יורדת מהמסך לבד אחרי 45 דקות */
+  function raffleLive(){var r=config.raffle;return r&&r.step&&nowSync()-(r.at||0)<45*60000?r:null;}
+  function syncRaffle(){if(!window.LuachRaffle||mode!=="display")return false;return LuachRaffle.render(raffleLive(),LuachRaffle.parseNames(config.rafNames),{still:noMotion(),sound:config.rafSound!==false});}
   function roomName(v){v=String(v||"").trim();return /^\d+$/.test(v)?"חדר "+v:v;}
   var roomsFrom=null,roomsShown=null; /* מה היה בציור הקודם — כדי להחליק את השעון כשהתעודה נתלית או יורדת */
   function renderRooms(){
@@ -1468,13 +1553,13 @@ var MEDIA_UPLOAD = { cloud: "bzj0zmgh", preset: "luach-board" };
     var W=D.clientWidth,H=D.clientHeight;if(!W||!H)return;
     var rOn=!rm.hidden&&!rm.dataset.leaving,from=rOn!==roomsShown?roomsFrom:null,moving=evOnMini();roomsShown=rOn;
     function evOnMini(){return !elEvent.hidden&&!elEvent.dataset.leaving&&elEvent.classList.contains("al-minimal")?[elEvent]:[];}
-    var any=rOn||!elMsgs.hidden,on=any&&W/H>=1.55&&!D.classList.contains("rebbe-panel-on")&&!D.classList.contains("rich-on");
+    var any=rOn||!elMsgs.hidden,on=any&&W/H>=1.55&&!D.classList.contains("rich-on");
     if(D.classList.contains("sides")!==on)D.classList.toggle("sides",on);
     var hy=$("hyyPanel"),om=$("omer"),evOn=!elEvent.hidden&&!elEvent.dataset.leaving,mini=elEvent.classList.contains("al-minimal");
-    var hyH=on&&!hy.hidden&&!hy.dataset.leaving?hy.offsetHeight:0,evH=on&&evOn?elEvent.offsetHeight:0,omH=on&&!om.hidden?om.offsetHeight:0;
+    var hyH=on&&!hy.hidden&&!hy.dataset.leaving?hy.offsetHeight:0,cb=$("campBar"),cbH=on&&!cb.hidden&&!cb.dataset.leaving?cb.offsetHeight:0,evH=on&&evOn?elEvent.offsetHeight:0,omH=on&&!om.hidden?om.offsetHeight:0;
     var tb=D.querySelector(".disp-top>.top-start").offsetHeight,pad=parseFloat(getComputedStyle(D).paddingBottom)||0,gap=parseFloat(getComputedStyle(D).rowGap)||0;
-    var low=H-pad-(hyH?hyH+gap:0);
-    var k=[on,W,H,hyH,evH,mini,omH,tb,D.classList.contains("timer-mode"),noteKey,rOn,config.room1,config.room2,config.room3,document.fonts?document.fonts.status:""].join("|");
+    var low=H-pad-(hyH?hyH+gap:0)-(cbH?cbH+gap:0);
+    var k=[on,W,H,hyH,cbH,evH,mini,omH,tb,D.classList.contains("timer-mode"),noteKey,rOn,config.room1,config.room2,config.room3,document.fonts?document.fonts.status:""].join("|");
     if(k!==sidesKey){sidesKey=k;
       var rs=1,rl=0;rm.style.setProperty("--rs",1);
       if(on&&rOn){ /* התעודה מפנה מקום לשעון (ולטיימר) */
@@ -1585,7 +1670,7 @@ var MEDIA_UPLOAD = { cloud: "bzj0zmgh", preset: "luach-board" };
       $("clockJoyCenter").addEventListener("click",function(){config.clockShiftX=0;config.clockShiftY=0;fromCfg();saveConfig().then(function(){toast("השעון מורכז ✓");});});
       setTimeout(fromCfg,60);
     })();
-    renderAdminMedia();renderDailyUI();
+    setupCamp();renderAdminMedia();renderDailyUI();
     var brR=$("brightRange"),brSaveT;
     function brSet(v){v=Math.max(20,Math.min(100,v));config.brightness=v;updateBrightUI();clearTimeout(brSaveT);brSaveT=setTimeout(function(){saveConfig().then(function(){toast("בהירות: "+v+"%");});},400);}
     if(brR)brR.addEventListener("input",function(){brSet(+brR.value);});
@@ -1595,6 +1680,86 @@ var MEDIA_UPLOAD = { cloud: "bzj0zmgh", preset: "luach-board" };
     $("addMsg").addEventListener("click",add);newMsg.addEventListener("keydown",function(e){if(e.key==="Enter")add();});
     syncInputs();setInterval(updatePreview,1000);updatePreview();
   }
+  /* ===== פאנל המבצע ===== */
+  function prizes(){return config.rafPrizes&&config.rafPrizes.length?config.rafPrizes:LuachRaffle.PRIZES;}
+  function setupCamp(){
+    if(!window.LuachRaffle)return;
+    var nm=$("rafNames"),nmT,imgAt=-1;
+    DAY_L.forEach(function(n,i){var b=document.createElement("button");b.type="button";b.innerHTML="<b></b><span>○</span>";b.firstChild.textContent=n;b.addEventListener("click",function(){
+      var now=new Date(),d=campDays(now);d[i]=!d[i];config.campWeek=campWeekKey(now);config.campDays=d.map(function(v){return v?"1":"0";}).join("");renderCampPanel();saveConfig().then(function(){toast(d[i]?"יום "+n+" נקי ✓":"הסימון הוסר");});});$("campDayChips").appendChild(b);});
+    $("campOn").addEventListener("change",function(){config.campOn=this.checked;saveConfig().then(function(){toast(config.campOn?"פס השבוע בלוח ✓":"פס השבוע ירד מהלוח");});});
+    $("rafSound").addEventListener("change",function(){config.rafSound=this.checked;saveConfig().then(function(){toast();});});
+    $("campName").addEventListener("change",function(){config.campName=this.value.trim()||DEFAULTS.campName;saveConfig().then(function(){toast();});});
+    function saveNames(){clearTimeout(nmT);if(nm.value===config.rafNames)return;config.rafNames=nm.value;saveConfig().then(function(){toast();});}
+    nm.addEventListener("input",function(){$("rafCount").textContent=LuachRaffle.parseNames(nm.value).length;clearTimeout(nmT);nmT=setTimeout(saveNames,1500);});nm.addEventListener("change",saveNames);
+    function win(d){config.rafWin=Math.max(1,Math.min(6,(+config.rafWin||4)+d));renderCampPanel();saveConfig().then(function(){toast();});}
+    $("rafMinus").addEventListener("click",function(){win(-1);});$("rafPlus").addEventListener("click",function(){win(1);});
+    function savePrizes(list,msg){config.rafPrizes=list;renderPrizes(true);saveConfig().then(function(){toast(msg);});}
+    $("rafReset").addEventListener("click",function(){if(confirm("להחזיר את רשימת הפרסים מהפרסום? השינויים ברשימה יימחקו."))savePrizes(null,"הפרסים חזרו ✓");});
+    function addP(){var v=$("rafNewPrize").value.trim();if(!v)return;$("rafNewPrize").value="";savePrizes(prizes().concat([{n:v,i:""}]),"הפרס נוסף ✓");}
+    $("rafAddPrize").addEventListener("click",addP);$("rafNewPrize").addEventListener("keydown",function(e){if(e.key==="Enter")addP();});
+    $("rafPrizes").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;var i=+b.parentNode.dataset.i;
+      if(b.classList.contains("trash")){var l=prizes().slice();if(l.length<2){toast("צריך לפחות פרס אחד");return;}l.splice(i,1);savePrizes(l,"הפרס הוסר");}else{imgAt=i;$("rafImg").click();}});
+    $("rafPrizes").addEventListener("change",function(e){var i=+e.target.parentNode.dataset.i,v=e.target.value.trim(),l=LuachRaffle.clean(prizes());if(!l[i])return;
+      if(e.target.classList.contains("pc")){var q=parseFloat(v.replace(",","."));if(v===""||isNaN(q))delete l[i].c;else l[i].c=Math.max(0,Math.min(100,Math.round(q*10)/10));}
+      else if(v)l[i].n=v;savePrizes(l);});
+    $("rafEven").addEventListener("click",function(){savePrizes(LuachRaffle.clean(prizes()).map(function(p){delete p.c;return p;}),"כל הסיכויים שווים ✓");});
+    $("rafRepeat").addEventListener("change",function(){config.rafRepeat=this.checked;saveConfig().then(function(){toast();});});
+    $("rafImg").addEventListener("change",function(){var f=this.files&&this.files[0],at=imgAt;this.value="";if(!f)return;var u=URL.createObjectURL(f),im=new Image();
+      im.onerror=function(){URL.revokeObjectURL(u);toast("לא הצלחתי לפתוח את התמונה");};
+      im.onload=function(){var k=Math.min(1,260/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);
+        var l=LuachRaffle.clean(prizes());if(!l[at])return;var w=c.toDataURL("image/webp",.82);l[at].i=/^data:image\/webp/.test(w)?w:c.toDataURL("image/jpeg",.82);savePrizes(l,"התמונה הוחלפה ✓");};im.src=u;});
+    $("rafNext").addEventListener("click",rafStep);
+    $("rafClose").addEventListener("click",function(){var r=raffleLive();if(r&&r.step<3+r.w.length&&r.step>1&&!confirm("ההגרלה עוד לא נגמרה. לסגור אותה ולמחוק את התוצאות?"))return;config.raffle=null;renderCampPanel();saveConfig().then(function(){toast("חזרנו ללוח ✓");});});
+    setInterval(renderRafState,500);
+  }
+  function rafStep(){
+    var r=raffleLive();
+    if(!r){
+      var n=LuachRaffle.parseNames($("rafNames").value),k=+config.rafWin||4;
+      if(n.length<k){toast(n.length?"יש רק "+n.length+" שמות, וצריך לפחות "+k:"קודם מכניסים את שמות המשתתפים");return;}
+      config.rafNames=$("rafNames").value;r=LuachRaffle.make(n,prizes(),k,!!config.rafRepeat);r.id=nowSync();r.step=1;r.name=config.campName||DEFAULTS.campName;
+    }else{
+      if(nowSync()-r.at<LuachRaffle.stepMs(r))return;
+      if(r.step>=3+r.w.length){config.raffle=null;renderCampPanel();saveConfig().then(function(){toast("חזרנו ללוח ✓");});return;}
+      r=Object.assign({},r,{step:r.step+1});
+      if(r.step===3+r.w.length)config.rafLog=[{at:r.id,l:r.w.map(function(w,i){return {w:w,p:r.s[r.p[i]].n};})}].concat(config.rafLog||[]).slice(0,8);
+    }
+    r.at=nowSync();config.raffle=r;renderCampPanel();saveConfig();
+  }
+  function renderRafState(){
+    var r=raffleLive(),b=$("rafNext"),st=$("rafState"),n=r?r.w.length:0,left=r?Math.ceil((LuachRaffle.stepMs(r)-(nowSync()-r.at))/1000):0,t,s="",nx;
+    if(!r){t="ההגרלה סגורה";s="במסך מוצג הלוח הרגיל";nx="🎡 פתיחת ההגרלה במסך";}
+    else if(r.step===1){t="מסך הפתיחה מוצג";s="כשכולם מוכנים, מתחילים להגריל";nx="✨ הגרלת "+(n===1?"הזוכה":n+" השמות");}
+    else if(r.step===2){t=left>0?"הגלאי מחפש שמות…":"השמות הוגרלו";s=left>0?"":r.w.join(" · ");nx="🎡 סיבוב הגלגל"+(left>0?"":" ל"+r.w[0]);}
+    else if(r.step<3+n){var i=r.step-3,done=left<=0;t=done?r.w[i]+": "+r.s[r.p[i]].n:"הגלגל מסתובב…";s="זוכה "+(i+1)+" מתוך "+n;nx=i+1<n?"🎡 סיבוב הגלגל ל"+r.w[i+1]:"🏆 הצגת כל הזוכים";}
+    else{t="כל הזוכים מוצגים במסך";s="";nx="סיום וחזרה ללוח";}
+    if(left>0&&r.step>1&&r.step<3+n)nx+=" (עוד "+left+")";
+    var k=t+"|"+s+"|"+nx+"|"+(left>0);if(b.dataset.k===k)return;b.dataset.k=k;
+    b.textContent=nx;b.disabled=!!r&&left>0;st.firstChild.textContent=t;st.lastElementChild.textContent=s;$("rafClose").hidden=!r||r.step>=3+n;
+  }
+  var przKey="";
+  function renderPrizes(force){
+    var box=$("rafPrizes"),l=prizes(),k=JSON.stringify(l),ch=LuachRaffle.chances(l),pct=function(v){return String(Math.round(v*1000)/10);};if(!force&&(k===przKey||box.contains(document.activeElement)))return;przKey=k;box.innerHTML="";
+    l.forEach(function(p,i){var d=document.createElement("div"),b=document.createElement("button"),inp=document.createElement("input"),x=document.createElement("button"),u=LuachRaffle.src(p.i);d.className="prow";d.dataset.i=i;
+      b.type=x.type="button";b.className="pi";b.setAttribute("aria-label","תמונה ל"+p.n);if(u){var im=document.createElement("img");im.src=u;im.alt="";b.appendChild(im);}else b.textContent=p.i==="?"?"?":"＋";
+      inp.className="c-input";inp.maxLength=20;inp.value=p.n;inp.setAttribute("aria-label","שם הפרס");x.className="trash";x.textContent="🗑";x.setAttribute("aria-label","הסרת "+p.n);var pw=document.createElement("label"),pc=document.createElement("input");pw.className="pcw";pw.dataset.i=i;pc.className="c-input pc";pc.inputMode="decimal";pc.maxLength=5;pc.value=p.c==null?"":p.c;pc.placeholder=pct(ch[i]);pc.setAttribute("aria-label","סיכוי באחוזים ל"+p.n);pw.appendChild(pc);pw.appendChild(document.createTextNode("%"));
+      d.appendChild(b);d.appendChild(inp);d.appendChild(pw);d.appendChild(x);box.appendChild(d);});
+    var set=l.filter(function(p){return p.c!=null;}),sum=Math.round(set.reduce(function(a,p){return a+ +p.c;},0)*10)/10,free=l.length-set.length,sm=$("rafSum"),bad=false,tx;
+    if(!set.length)tx="לכל השורות סיכוי שווה: "+pct(ch[0])+"% לכל אחת.";
+    else if(sum>100||(!free&&sum!==100)){bad=true;tx=sum?"קבעת יחד "+sum+"%"+(free&&sum>100?", ולכן השורות הריקות לא ייצאו":"")+". הסיכויים יותאמו באופן יחסי ל-100%.":"כל השורות על 0, אז הסיכוי יהיה שווה לכולן.";}
+    else tx=free?"קבעת "+sum+"%. "+(free===1?"השורה הריקה מקבלת ":free+" השורות הריקות מתחלקות ב-")+pct((100-sum)/100)+"%.":"הסיכויים מסתכמים ב-100% ✓";
+    sm.textContent=tx;sm.style.color=bad?"var(--c-orange)":"";
+  }
+  function renderCampPanel(){
+    if(!window.LuachRaffle)return;var now=new Date(),d=campDays(now),t=campDate(now).getDay();
+    Array.prototype.forEach.call($("campDayChips").children,function(b,i){b.classList.toggle("on",d[i]);b.classList.toggle("today",i===t);b.lastChild.textContent=d[i]?"✓":"○";b.setAttribute("aria-pressed",d[i]);});
+    $("campOn").checked=!!config.campOn;$("rafSound").checked=config.rafSound!==false;$("rafRepeat").checked=!!config.rafRepeat;$("rafWinVal").textContent=+config.rafWin||4;
+    if(document.activeElement!==$("campName"))$("campName").value=config.campName||"";
+    if(document.activeElement!==$("rafNames"))$("rafNames").value=config.rafNames||"";$("rafCount").textContent=LuachRaffle.parseNames($("rafNames").value).length;
+    renderPrizes();renderRafState();
+    var lg=config.rafLog||[],box=$("rafLog");$("rafLogSec").hidden=!lg.length;box.innerHTML="";lg.forEach(function(e){var r=document.createElement("div"),l=document.createElement("span"),s=document.createElement("small");r.className="c-row";l.className="lbl";l.textContent=new Date(e.at).toLocaleDateString("he-IL",{day:"numeric",month:"numeric"});s.textContent=(e.l||[]).map(function(x){return x.w+": "+x.p;}).join(" · ");l.appendChild(s);r.appendChild(l);box.appendChild(r);});
+  }
   function refreshKs(){var ks=sofZmanKS(new Date());if(ks)$("ksFinal").textContent=fmtHM(ks);$("ksOffVal").textContent=(config.ksOffsetMin>0?"+":"")+(config.ksOffsetMin||0);}
   function syncAlertChips(){Array.prototype.forEach.call(document.querySelectorAll("[data-alert]"),function(b){b.classList.toggle("on",b.getAttribute("data-alert")===(config.alertStyle||"minimal"));});}
   function syncInputs(){syncAlertChips();
@@ -1603,7 +1768,7 @@ var MEDIA_UPLOAD = { cloud: "bzj0zmgh", preset: "luach-board" };
     $("loEnabled").checked=!!config.lightsOutEnabled;
     var pdTime=$("pdTime");if(document.activeElement!==pdTime)pdTime.value=config.phoneDepositTime;
     $("pdEnabled").checked=!!config.phoneDepositEnabled;$("lkEnabled").checked=!!config.lockEnabled;[["lkMorning","lockMorning"],["lkNoon","lockNoon"]].forEach(function(p){var el=$(p[0]);if(document.activeElement!==el)el.value=config[p[1]]||"";});$("pdEveningEnabled").checked=!!config.phoneEveningEnabled;$("ksShow").checked=!!config.ksShow;$("shabbatMode").checked=!!config.shabbatMode;$("nightDim").checked=!!config.nightDim;$("scEnabled").checked=!!config.screenOffEnabled;$("diEnabled").checked=config.dayInfoEnd!==false;$("roomsOn").checked=config.roomsOn!==false;[1,2,3].forEach(function(n){var r=$("room"+n);if(document.activeElement!==r)r.value=config["room"+n]||"";});if(document.activeElement!==$("diAt"))$("diAt").value=config.dayInfoEndAt||"21:00";var _scs=$("scStart");if(_scs&&document.activeElement!==_scs)_scs.value=config.screenOffStart||"01:00";var _sce=$("scEnd");if(_sce&&document.activeElement!==_sce)_sce.value=config.screenOffEnd||"06:00";updateMediaUI();var _de=$("dailyEnabled");if(_de)_de.checked=!!config.dailyVidEnabled;var _do=$("displayOff");if(_do)_do.checked=!!config.displayOff;var _rm=$("richMode");if(_rm)_rm.checked=!!config.richMode;if(window._updWake)window._updWake();updateRebbeUI();updateBroadcastUI();if(window._joyFromCfg)window._joyFromCfg();renderDailyUI();var _hm=config.hyyMode||"rotate";var _hc=$("hyyChips");if(_hc)Array.prototype.forEach.call(_hc.children,function(b){b.classList.toggle("on",b.getAttribute("data-hyy")===_hm);});
-    $("loDefault").textContent=config.lightsOutDefault;applyTheme();refreshKs();renderAdminMessages();updateBrightUI();
+    $("loDefault").textContent=config.lightsOutDefault;applyTheme();refreshKs();renderAdminMessages();updateBrightUI();renderCampPanel();
   }
   function renderAdminMessages(){
     var list=$("adminMsgs");if(!list)return;list.innerHTML="";

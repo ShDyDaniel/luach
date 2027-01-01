@@ -5,7 +5,7 @@ set -e
 cd "$(dirname "$0")"
 ROOT=..
 # רשימת קבצי האתר שנארזים ב-EXE ומתעדכנים ממנו (site-files.json באתר)
-FILES="index.html hayomyom.js rebbe-1.js rebbe-3.js rebbe-4.js rebbe-5.js rebbe-6.js sw.js manifest.webmanifest apple-touch-icon.png icon-512.png dates.html backgrounds.html remote.html ble.js $(cd $ROOT && ls photos/*.jpg | tr '\n' ' ')"
+FILES="index.html hayomyom.js rebbe-1.js rebbe-3.js rebbe-4.js rebbe-5.js rebbe-6.js sw.js manifest.webmanifest apple-touch-icon.png icon-512.png dates.html backgrounds.html remote.html ble.js raffle.js $(cd $ROOT && ls photos/*.jpg prizes/*.png | tr '\n' ' ')"
 VERSION=$(grep -o 'luach-v[0-9]*' $ROOT/sw.js | head -1)
 python3 - "$ROOT/site-files.json" "$VERSION" $FILES <<'PY'
 import json, sys

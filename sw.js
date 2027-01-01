@@ -1,11 +1,23 @@
 /* לוח הקומה — Service Worker: מאפשר ללוח לעבוד גם בלי אינטרנט (תצוגה, תאריכים, זמנים, היום יום).
    השעון/התאריך/הזמנים/היום יום מחושבים במכשיר, וכל נתוני היום-יום נמצאים ב-hayomyom.js — הכל נשמר במטמון. */
-var CACHE = "luach-v56";
+var CACHE = "luach-v57";
 var CORE = [
   "./",
   "index.html",
   "hayomyom.js",
   "ble.js",
+  "raffle.js",
+  "prizes/pizza.png",
+  "prizes/cola-can.png",
+  "prizes/doritos.png",
+  "prizes/fanta.png",
+  "prizes/scratch-gold.png",
+  "prizes/crunch.png",
+  "prizes/cola.png",
+  "prizes/chips.png",
+  "prizes/fuze.png",
+  "prizes/klik.png",
+  "prizes/scratch.png",
   "remote.html",
   "rebbe-1.js",
   "rebbe-3.js",
